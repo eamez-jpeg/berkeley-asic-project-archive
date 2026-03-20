@@ -65,7 +65,7 @@ module ALUdec (
               ALUop = ALU_SRA;
             end 
           end
-          FNC_SLL: ALU_SLL;
+          FNC_SLL: ALUop = ALU_SLL;
           FNC_SLT: ALUop = ALU_SLT;
           FNC_SLTU: ALUop = ALU_SLTU;
           FNC_XOR: ALUop = ALU_XOR;
@@ -96,7 +96,7 @@ module ALUdec (
       endcase
     end
 
-    //If opcode := J-Type Inst
+    //If opcode := LOAD-Type Inst
     OPC_LOAD: begin
       case (funct)
           FNC_LB : ALUop = ALU_ADD;
@@ -107,9 +107,17 @@ module ALUdec (
       endcase
     end
 
+
+    //If opcode := J-Type Inst
+    OPC_JAL:
+      ALUop = ALU_ADD;
+
+    OPC_JALR:
+      ALUop = ALU_ADD;
+
     //If opcode := U-Type Inst
-    OPC_LUI: ALUop = ALU_SLL;
-    OPC_AUIPC: ALUop = ALU_SLL;
+    OPC_LUI: ALUop = ALU_COPY_B;
+    OPC_AUIPC: ALUop = ALU_ADD;
     endcase
   end
 
