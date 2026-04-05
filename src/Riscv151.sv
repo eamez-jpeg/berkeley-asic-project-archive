@@ -114,5 +114,118 @@ logic        mw_reg_wen;
     .read_data1(fd_data1), //output data 1
     .read_data2(fd_data2) //output data 
   // --- REGISTER MODULE ---
+
+
+   // ===  PIPELINE REGISTER WALLS ===
+   // --- Fetch Decode / Execute Pipeline registers ---
+always_ff @(posedge clk) begin
+     if (reset) begin
+          //reset out
+          ex_pc <= '0;
+          ex_data1 <= '0;
+          ex_data2 <= '0;
+          ex_imm <= '0;
+          ex_inst <= '0;
+ 
+        end 
+        else if (!fb_ex_write) begin //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
+          ex_pc <= ex_pc;
+          ex_data1 <= ex_data1;
+          ex_data2 <= ex_data2;
+          ex_imm <= ex_imm;
+          ex_inst <= ex_inst;
+        end
+        else begin
+          ex_pc <= fd_pc;
+          ex_data1 <= fd_data1;
+          ex_data2 <= fd_data2;
+          ex_imm <= fd_imm;
+          ex_inst <= fd_inst;
+        end
+end 
+
+// --- Execute / Memory writeback Pipeline registers ---
+always_ff @(posedge clk) begin
+     if (reset) begin
+          //reset out
+          mw_pc <= '0;
+          mw_alu_out <= '0;
+          mw_data2 <= '0;
+          mw_csr_state <= '0;
+          mw_inst  <= '0;
+ 
+        end 
+        else if (!ex_mem_wb_write) begin //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
+          mw_pc <= mw_pc;
+          mw_alu_out <= mw_alu_out;
+          mw_data2 <= mw_data2;
+          mw_csr_state <= mw_csr_state;
+          mw_inst  <= mw_inst;
+        end
+        else begin
+          mw_pc <= ex_pc;
+          mw_alu_out <= ex_alu_out;
+          mw_data2 <= ex_data2;
+          mw_csr_state <= ex_csr_state;
+          mw_inst  <= ex_inst;
+        end
+end 
+
+// === Data Hazard Detection === 
+always_comb begin
+  unique case (fd_inst[6:0])
+    OPC_RTYPE: begin
+      fd_uses_idx1 = 1'b1;
+      OPC_RTYPE:  fd_uses_idx2 = 1'b1;
+
+    end
+    OPC_ITYPE: fd_uses_idx1 = 1'b1;
+    OPC_LOAD: begin fd_uses_idx1 = 1'b1;
+    ex_is_load; //This is useful for telling if the current instructon is a load, which is required for load use hazards.
+    end
+    OPC_STORE: begin 
+      fd_uses_idx1 = 1'b1;
+      fd_uses_idx2 = 1'b1;
+    end
+    OPC_BRANCH: begin fd_uses_idx1 = 1'b1;
+    OPC_BRANCH: fd_uses_idx2 = 1'b1;
+    end 
+    OPC_JALR: fd_uses_idx1 = 1'b1;
+
+    OPC_LUI: fd_uses_idx1 = 1'b0;
+    OPC_AUIPC: fd_uses_idx1 = 1'b0;
+    OPC_JAL: fd_uses_idx1 = 1'b0;
+
+    default: begin fd_uses_idx1 = 1'b0;
+    fd_uses_idx2 = 1'b0;
+    end
+  endcase
+end
+
+//--Hazard flag signals--
+
+// - raw hazard detection-
+//the idx1 or idx2 of a new instruction depends on the destination data of the older instruction.
+//This assign statement sets the flag, to further narrow down what to forward, we will need 
+
+//TODO: we need to make sure that the ex instruction acctually writes to rd so it isnt a false flag. Need to fix flags. 
+assign rd_idx1_dependence = ((fd_inst[19:15] == ex_inst[11:7]) && fd_uses_idx1);
+assign rd_idx2_dependence = (((fd_inst[24:20] == ex_inst[11:7]) && fd_uses_idx2); 
+//assign = fd_inst[11:7] != 0; //We cannot write to the x0 register. 
+
+// - Load Use Hazard -
+// In the case of a load use hazard, we would want to freeze the FD stage, while allowing the load instruction currently in the execute stage to propagate through the pipeline. The value is then computed after memory access in MEM_WB. 
+  assign load_use_hazards = (ex_is_load && rd_idx1_dependence) || rd_idx2_dependence; 
+
+  always_comb begin
+  //make sure the instruction is a type to use that register index then check to see if the dependency actually exists my comparing the bits
+
+  //TODO: Is this check good enough 
+    if (rd_idx1_dependence && !load_use_hazard) begin //simple raw hazard
+      fd_data = ex_alu_out
+    end
+  end
+
+
 );
 endmodule
