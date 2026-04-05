@@ -4,59 +4,38 @@ import opcode_pkg::*;
 import alu_op_pkg::*;
 
 module RegFile (
-    input  logic [31:0] RegIdx1,
-    input  logic [31:0] RegIdx2,
-    input  logic [31:0] WriteData,
-    input  logic WriteIndex,
-    input logic RegWEn,
-    input logic clk,
-    input logic rst,
-    output logic [31:0] ReadData1,
-    output logic [31:0] ReadData2
+    input  logic [4:0] read_idx1, //input data 1
+    input  logic [4:0] read_idx2, //input data 2
+    input  logic [31:0] write_data, //write data from MW
+    input  logic write_idx, //this is the return addr from MW
+    input  logic reg_wen, //write or not
+    input  logic clk,
+    input  logic rst,
+    output logic [31:0] read_data1, //output data 1
+    output logic [31:0] read_data2 //output data 2
 );
-    //Filling inputs with blank default values
-    assign RegIdx1 = '0; 
-    assign RegIdx2 = '0;
-    assign WriteData = '0;
-    assign WriteIndex = '0;
-    assign RegWEn = '0; 
-    assign clk = '0;
-    assign rst = '0;
-    assign ReadData1 = '0;
-    assign ReadData2 = '0;
-
     //Instantiate 32 registers each 32 bits
     logic [31:0] reg_file [32];
-    always @(posedge clk) begin
+    //Write will be synchronous so it can follow the cycles
+    always_ff @(posedge clk) begin
         //starting from the beginning
-        if (reset) begin
-            RegIdx1 = '0; 
-            RegIdx2 = '0;
-            WriteData = '0;
-            R = '0;
-            RegIdx1 = '0;
-            WriteIndex = '0;
-            RegWEn = '0; 
-            clk = '0;
-            rst = '0;
-            ReadData1 = '0;
-            ReadData2 = '0;
-
+        if (rst) begin
+            read_data1 = '0;
+            read_data2 = '0;
             //ASK OH, how is this synthesized? Is there a more efficent way to reset every register
-            for (int i = 0; i < 32; i++) {
+            for (int i = 0; i < 32; i++) begin
                 reg_file[i] = '0;
-            }
- 
+            end
         end
-        else begin
-            //if trying to enq, wptr increase 1, enq data pushed onto queue
-            if RegWEn:
-                reg_file[WriteIndex] = WriteData;
-            else: 
-                ReadData1 = reg_file[RegIdx1];
-                //For immediate times, I , U + J it may be garbage (optimizations)
-                ReadData2 = reg_file[RegIdx2];
-        end 
+        //write values
+        else if (reg_wen) begin
+            reg_file[write_idx] = write_data;
+        end
     end 
+    //read values
+    //asychronous read, just grab the value right away
+    //reading x0? --> '0, else data
+    assign read_data1 = read_idx1 == 5'b0 ? 32'b0 : reg_file[read_idx1]; 
+    assign read_data2 = read_idx2 == 5'b0 ? 32'b0 : reg_file[read_idx2];
 
 endmodule
