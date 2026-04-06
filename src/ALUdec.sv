@@ -15,6 +15,8 @@ import alu_op_pkg::*;
 module ALUdec (
   input  logic [31:0] inst,
   input  logic       add_rshift_type,
+  output logic a_sel,
+  output logic b_sel,
   output alu_op_t    ALUop
 );
   // Implement your ALU decoder here, then delete this comment
@@ -25,6 +27,9 @@ module ALUdec (
   //inst[14:12] this is func3
 
   always_comb begin
+  a_sel = '0;
+  b_sel = '0;
+
   case (inst[6:0]) opcode
     //If opcode := R-Type Inst
     OPC_ARI_RTYPE: begin
@@ -50,6 +55,8 @@ module ALUdec (
           FNC_XOR: ALUop = ALU_XOR;
           FNC_OR: ALUop = ALU_OR;
           FNC_AND: ALUop = ALU_AND;
+          a_sel = 0;
+          b_sel = 0;
         //End funct3
       endcase
     end
@@ -57,6 +64,8 @@ module ALUdec (
 
     //If opcode := I-Type Inst
     OPC_ARI_ITYPE: begin
+      a_sel = '0;
+      b_sel = 1;
         case (inst[14:12])
           FNC_ADD_SUB: ALUop = ALU_ADD;
           FNC_SRL_SRA: begin 
@@ -78,6 +87,9 @@ module ALUdec (
 
     //If opcode := S-Type Inst
     OPC_STORE: begin
+      a_sel = '0;
+      b_sel = '1;
+
       case (inst[14:12])
           FNC_SB: ALUop = ALU_ADD;
           FNC_SH: ALUop = ALU_ADD;
@@ -87,6 +99,8 @@ module ALUdec (
 
     //If opcode := B-Type Inst
     OPC_BRANCH: begin
+      a_sel = '1;
+      b_sel = '1;
       case (inst[14:12])
           FNC_BEQ :  ALUop = ALU_ADD; 
           FNC_BNE :  ALUop = ALU_ADD; 
@@ -99,6 +113,8 @@ module ALUdec (
 
     //If opcode := LOAD-Type Inst
     OPC_LOAD: begin
+      a_sel = '0;
+      b_sel = '1;
       case (inst[14:12])
           FNC_LB : ALUop = ALU_ADD;
           FNC_LH : ALUop = ALU_ADD;
@@ -111,14 +127,25 @@ module ALUdec (
 
     //If opcode := J-Type Inst
     OPC_JAL:
+      a_sel = '1;
+      b_sel = '1;
       ALUop = ALU_ADD;
 
     OPC_JALR:
+      a_sel = '0;
+      b_sel = '1;
       ALUop = ALU_ADD;
 
     //If opcode := U-Type Inst
-    OPC_LUI: ALUop = ALU_COPY_B;
-    OPC_AUIPC: ALUop = ALU_ADD;
+    OPC_LUI: 
+      a_sel = '0;
+      b_sel = '1;
+      ALUop = ALU_COPY_B;
+
+    OPC_AUIPC: 
+      a_sel = '1;
+      b_sel = '1;
+      ALUop = ALU_ADD;
     endcase
   end
 
