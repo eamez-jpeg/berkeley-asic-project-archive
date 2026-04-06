@@ -1,0 +1,46 @@
+[33m5e73e19[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mregister_branch[m[33m, [m[1;32mrecovery-branch[m[33m)[m HEAD@{0}: checkout: moving from register_branch to main
+[33m5e73e19[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mregister_branch[m[33m, [m[1;32mrecovery-branch[m[33m)[m HEAD@{1}: checkout: moving from main to register_branch
+[33m5e73e19[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mregister_branch[m[33m, [m[1;32mrecovery-branch[m[33m)[m HEAD@{2}: reset: moving to origin/main
+[33m5e73e19[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mregister_branch[m[33m, [m[1;32mrecovery-branch[m[33m)[m HEAD@{3}: checkout: moving from register_branch to main
+[33m5e73e19[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mregister_branch[m[33m, [m[1;32mrecovery-branch[m[33m)[m HEAD@{4}: checkout: moving from main to register_branch
+[33m5e73e19[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mregister_branch[m[33m, [m[1;32mrecovery-branch[m[33m)[m HEAD@{5}: pull origin main: Fast-forward
+[33m3abd228[m[33m ([m[1;31morigin/version2[m[33m)[m HEAD@{6}: checkout: moving from register_branch to main
+[33m5e73e19[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m, [m[1;32mregister_branch[m[33m, [m[1;32mrecovery-branch[m[33m)[m HEAD@{7}: pull origin main: Fast-forward
+[33m3abd228[m[33m ([m[1;31morigin/version2[m[33m)[m HEAD@{8}: checkout: moving from main to register_branch
+[33m3abd228[m[33m ([m[1;31morigin/version2[m[33m)[m HEAD@{9}: reset: moving to origin/main
+[33m58ceab4[m HEAD@{10}: commit (merge): merged, send to origin main. Added csrs, started om freeze for register walls
+[33mff51ddd[m HEAD@{11}: reset: moving to ff51ddd4b54fddac19832d603bcfc0a7dcfa0269
+[33mff51ddd[m HEAD@{12}: commit: csr hopefully done. Merging
+[33mf0f613e[m HEAD@{13}: commit: huh
+[33mcb94717[m HEAD@{14}: pull origin main: Merge made by the 'ort' strategy.
+[33ma9dfdbc[m HEAD@{15}: commit: will pull from emma
+[33m080e7db[m HEAD@{16}: commit (merge): merged
+[33mdbfe943[m HEAD@{17}: commit: CSR
+[33md0796e3[m[33m ([m[1;31morigin/edgar[m[33m, [m[1;32medgar[m[33m)[m HEAD@{18}: checkout: moving from edgar to main
+[33md0796e3[m[33m ([m[1;31morigin/edgar[m[33m, [m[1;32medgar[m[33m)[m HEAD@{19}: checkout: moving from main to edgar
+[33md0796e3[m[33m ([m[1;31morigin/edgar[m[33m, [m[1;32medgar[m[33m)[m HEAD@{20}: pull origin main: Fast-forward
+[33mf03ade8[m HEAD@{21}: checkout: moving from d0796e3766f48642051b0f9479b003e137288a62 to main
+[33md0796e3[m[33m ([m[1;31morigin/edgar[m[33m, [m[1;32medgar[m[33m)[m HEAD@{22}: checkout: moving from edgar to origin
+[33md0796e3[m[33m ([m[1;31morigin/edgar[m[33m, [m[1;32medgar[m[33m)[m HEAD@{23}: merge origin: Fast-forward
+[33mf03ade8[m HEAD@{24}: checkout: moving from main to edgar
+[33mf03ade8[m HEAD@{25}: merge edgar: Fast-forward
+[33m723befd[m HEAD@{26}: checkout: moving from edgar to main
+[33mf03ade8[m HEAD@{27}: commit (merge): merged with Emma
+[33m253ff87[m HEAD@{28}: commit: Register wall logic. Will merge soon
+[33m364e7ff[m HEAD@{29}: merge origin: Fast-forward
+[33mf81ac9b[m HEAD@{30}: checkout: moving from main to edgar
+[33m723befd[m HEAD@{31}: pull origin main: Merge made by the 'ort' strategy.
+[33mf81ac9b[m HEAD@{32}: merge edgar: Fast-forward
+[33m3f51ab7[m HEAD@{33}: checkout: moving from edgar to main
+[33mf81ac9b[m HEAD@{34}: commit: update branch control pipeline regs
+[33m7759656[m HEAD@{35}: merge origin/main: Merge made by the 'ort' strategy.
+[33m8874386[m HEAD@{36}: commit: Added Asel and Bsel controls to ALUdec
+[33m3f51ab7[m HEAD@{37}: checkout: moving from main to edgar
+[33m3f51ab7[m HEAD@{38}: commit: Connections, not finished
+[33m648cacf[m HEAD@{39}: commit: Connections, not finished
+[33mf203e3f[m HEAD@{40}: commit: memorydec ??
+[33me9047eb[m HEAD@{41}: commit: memory decoder created
+[33m60962cb[m HEAD@{42}: pull origin main: Merge made by the 'ort' strategy.
+[33maeeb54c[m HEAD@{43}: commit (merge): first merge
+[33m8678ce5[m HEAD@{44}: commit: meow
+[33m10e06bf[m HEAD@{45}: clone: from github.com:EECS-151/asic-project-sp26-random-access-memories.git
