@@ -55,8 +55,6 @@ logic [31:0] mw_ld_out;
 logic [31:0] mw_wb_data;
 logic [4:0]  mw_rd;
 logic [3:0]  mw_we_mask;
-logic [2:0]  mw_ld_sel;
-logic [1:0]  mw_wb_sel;
 logic        mw_memrw;
 logic        mw_reg_wen;
 
@@ -70,56 +68,70 @@ logic        mw_reg_wen;
   assign icache_re = 1'b1; //always perform read of instruction
   assign fd_inst = (branch_taken | hazard_flag) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst
   // === DMEM/IMEM LOGIC end ===
-
-
   // === WRITE BACK CONTROL ===
 
   always_comb begin
-
-  // --- WB SELECTION ---
-  assign mw_wb_data = 
-    mw_wb_sel == 2'b00 ? mw_ld_out : //
-    mw_wb_sel == 2'b01 ? ex_alu_out :
-    mw_wb_sel == 2'b10 ? mw_pc : mw_ld_out;
-  
-  case (mw_inst[6:0]) //opcode
-    OPC_ARI_ITYPE, OPC_ARI_RTYPE, OPC_AUIPC: mw_wb_sel = 2'b01;
-    OPC_LOAD: mw_wb_sel = 2'b00;
-    OPC_JAL: OPC_JALR: mw_wb_sel = 2'b10;
-    default: mw_wb_sel = 2'b11;
-  endcase
-  // --- WB SELECTION end ---
-
-  // --- LOAD TYPE SELECTION ---
-  //if we are even a load instructi9on
-  if (mw_inst[6:0] == OPC_LOAD) begin 
-    case (mw_inst[14:12]) //grab the func3
-        FNC_LW : mw_ld_sel = mw_mem_out                            ; //lw
-        FNC_LH : mw_ld_sel = {{16{mw_mem_out[15]}}, mw_mem_out[15:0]} ; //lh
-        FNC_LB : mw_ld_sel = {{24{mw_mem_out[7]}},  mw_mem_out[7:0]}  ; //lb
-        FNC_LHU : mw_ld_sel ={16'b0, mw_mem_out[15:0]}            ; //lhu
-        FNC_LBU : mw_ld_sel ={24'b0, mw_mem_out[7:0]}             ; //lbu
-        default: mw_ld_sel = mw_mem_out; 
+    // --- WB SELECTION ---
+    //mw_wb_sel
+    case (mw_inst[6:0]) //opcode
+      OPC_ARI_ITYPE, OPC_ARI_RTYPE, OPC_AUIPC: mw_wb_data = ex_alu_out;
+      OPC_LOAD: mw_wb_data = mw_ld_out;
+      OPC_JAL, OPC_JALR: mw_wb_data = mw_p;
+      default: mw_wb_data = mw_ld_out;
     endcase
-    end
-  // --- LOAD TYPE SELECTION end ---
+    // --- WB SELECTION end ---
 
+    // --- LOAD TYPE SELECTION ---
+    //if we are even a load instructi9on
+    // "mw_ld_sel muz"
+    if (mw_inst[6:0] == OPC_LOAD) begin 
+      case (mw_inst[14:12]) //grab the func3
+          FNC_LW : mw_ld_out = mw_mem_out                            ; //lw
+          FNC_LH : mw_ld_out = {{16{mw_mem_out[15]}}, mw_mem_out[15:0]} ; //lh
+          FNC_LB : mw_ld_out = {{24{mw_mem_out[7]}},  mw_mem_out[7:0]}  ; //lb
+          FNC_LHU : mw_ld_out ={16'b0, mw_mem_out[15:0]}            ; //lhu
+          FNC_LBU : mw_ld_out ={24'b0, mw_mem_out[7:0]}             ; //lbu
+      endcase else begin
+          mw_ld_out = mw_mem_out; 
+      end
+      end
+    // --- LOAD TYPE SELECTION end ---
 
-  // -- REG WRITE ENABLE ---
-  //only write to the register if you are these instructions
-  case (mw_inst[6:0])//opcode
-    OPC_ARI_RTYPE, OPC_ARI_ITYPE, OPC_JAL, OPC_JALR, OPC_LOAD, OPC_AUIPC: begin  
-      if (mw_inst[11:7] == '0) begin
-          mw_reg_wen = '0;
-      end else begin 
-          mw_reg_wen = '1;
-      end //return register (rd)
-    end 
-    default: mw_reg_wen = '0;
-  endcase
-  // -- REG WRITE ENABLE end---
+    // -- REG/MEM WRITE ENABLE ---
+    //only write to the register if you are these instructions
+    case (mw_inst[6:0])//opcode
+      OPC_ARI_RTYPE, OPC_ARI_ITYPE, OPC_JAL, OPC_JALR, OPC_LOAD, OPC_AUIPC: begin  
+        if (mw_inst[11:7] == '0) begin
+            mw_reg_wen = '0;
+            mw_mem_wen = '0;
+        end else begin 
+            mw_reg_wen = '1;
+            mw_mem_wen = '0;
+        end //return register (rd)
+      end 
+      OPC_STORE: begin
+        mw_reg_wen = '0;
+        mw_mem_wen = '1;
+        //mem_we_mask
+        case (mw_inst[14:12])
+            FNC_SB: begin 
+              mw_we_mask = 4'b0001;
+            end
+            FNC_SH: begin
+              mw_we_mask = 4'b0011;
+            end 
+            FNC_SW:  begin 
+              mw_we_mask = 4'b1111; 
+            end 
+          endcase
+      end 
+      default: begin
+        mw_reg_wen = '0;
+        mw_mem_wen = '0; end
+    endcase
   end 
-  // === WRITE BACK LOGIC end ===
+  // -- REG WRITE ENABLE end---
+  // === WRITE BACK CONTROL end ===
   // Implement your core here, then delete this comment
 
 
@@ -150,13 +162,15 @@ logic        mw_reg_wen;
   ALUdec alu_decoder (
     .inst(ex_inst), //input
     .add_rshift_type(ex_inst[5]), //intput
-    .ALUop(ex_alu_op) //output
+    .ALUop(ex_alu_op), //output
   );
 
   ALU alu (
     .A(ex_alu_a), //input
     .B(ex_alu_b), //input
     .ALUop(ex_alu_op), //input
+    .a_sel(ex_a_sel),
+    .b_sel(ex_b_sel),
     .Out(ex_alu_out) //output
   );
 
