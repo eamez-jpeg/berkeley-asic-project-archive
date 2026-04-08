@@ -192,7 +192,6 @@ logic [4:0] fd_rs1, fd_rs2, ex_rd, mw_rd;
   // ===  ALU MODULE end ===
 
   // === BRANCH TAKEN LOGIC === 
-
     assign breq_signal = ex_data1 == exdata2; 
     //unsigned == 1, signed = 0, comes from middle bit of func3
     assign brlt = (ex_inst[12]) ? ($unsigned(ex_data1) < $unsigned(ex_data2)) :
@@ -242,7 +241,7 @@ always_ff @(posedge clk) begin
         end
 end 
 
-// --- Execute / Memory writeback Pipeline registers ---
+// --- Execute / Memory Writeback Pipeline registers ---
 always_ff @(posedge clk) begin
      if (reset) begin
           //reset out
@@ -270,6 +269,9 @@ always_ff @(posedge clk) begin
         end
 end 
 
+// === Pipeline Register Wall end ===
+
+
 // === Data Hazard Detection and FORWARDING === 
 
 // --Check if the instruction uses idx1 or idx2. -- 
@@ -280,7 +282,7 @@ always_comb begin
   unique case (fd_inst[6:0])
     OPC_RTYPE: begin
       fd_uses_idx1 = 1'b1;
-      OPC_RTYPE:  fd_uses_idx2 = 1'b1;
+      fd_uses_idx2 = 1'b1;
 
     end
     OPC_ITYPE: fd_uses_idx1 = 1'b1;
@@ -290,16 +292,18 @@ always_comb begin
       fd_uses_idx1 = 1'b1;
       fd_uses_idx2 = 1'b1;
     end
-    OPC_BRANCH: begin fd_uses_idx1 = 1'b1;
-    OPC_BRANCH: fd_uses_idx2 = 1'b1;
+    OPC_BRANCH: begin 
+    fd_uses_idx1 = 1'b1;
+    fd_uses_idx2 = 1'b1;
     end 
-    OPC_JALR: fd_uses_idx1 = 1'b1;
 
+    OPC_JALR: fd_uses_idx1 = 1'b1;
     OPC_LUI: fd_uses_idx1 = 1'b0;
     OPC_AUIPC: fd_uses_idx1 = 1'b0;
     OPC_JAL: fd_uses_idx1 = 1'b0;
 
-    default: begin fd_uses_idx1 = 1'b0;
+    default: begin
+    fd_uses_idx1 = 1'b0;
     fd_uses_idx2 = 1'b0;
     end
   endcase
@@ -369,10 +373,19 @@ end
     end 
 
     end
-  
+
+    //=== Data Hazard Detection and FORWARDING end === 
+
+    // ===CSR Logic===
+
+    if ((mw_inst [6:0] == OPC_CSR) && mw_inst[31:20] == CSR_TOHOST) begin //Check the opcode and funct3, as well as the CSR address
+      case (mw_inst[14:12]) //Funct 3 decides if we take from rs1 or imm
+      FNC_RW: csr <= exe_rs1
+      FNC_RWI: csr <= exe_imm
+      
+      endcase
+    end
 
 
-    //addi x2 x3 1
-    //sub x4 x2 x2 
 endmodule
 
