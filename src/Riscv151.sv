@@ -35,13 +35,12 @@ logic [31:0] ex_imm;
 logic [31:0] ex_data1;
 logic [31:0] ex_data2;
 logic [31:0] mw_data1;
-logic [31:0] mw_data2;
 logic [31:0] raw_data1;
 logic [31:0] raw_data2;
 logic [31:0] ex_alu_a;
 logic [31:0] ex_alu_b;
 logic [31:0] ex_alu_out;
-logic [3:0]  ex_alu_op;
+alu_op_t ex_alu_op;
 logic [4:0]  ex_rd;
 logic [4:0] ex_csr_state;
 logic branch_taken;
@@ -62,7 +61,6 @@ logic [4:0]  mw_rd;
 logic [3:0]  mw_we_mask;
 logic        mw_mem_wen;
 logic        mw_reg_wen;
-logic [4:0] mw_csr_state;
 logic [31:0] mw_imm;
 
 logic fd_uses_idx1, fd_uses_idx2;
@@ -74,8 +72,31 @@ logic fd_ex_stall;
 logic ex_reg_wen;
 logic [31:0] rf_data1, rf_data2;
 logic [31:0] mw_forward_data;
-logic [4:0] fd_rs1, fd_rs2, ex_rd, mw_rd;
-logic fd_ex_mw_idx2_dependence;
+logic [4:0] fd_rs1, fd_rs2;
+
+
+logic [31:0] next_pc;
+
+always_comb begin
+  if (branch_taken) begin
+    if (ex_inst[6:0] == OPC_JALR) 
+      next_pc = (ex_data1 + ex_imm) & 32'hffff_fffe; //matching jalr to skip out on 0th bit bc we want even numbers
+    else
+      next_pc = ex_pc + ex_imm; //going to where you branched ex_pc + immediate
+  end else begin 
+    next_pc = fd_pc + 32'd4; //continueing the instructions
+  end
+end
+
+always_ff @(posedge clk) begin
+  if (reset) begin
+    fd_pc <= PC_RESET;
+  end else if (stall | load_use_hazard) begin  // stall if anything happens
+    fd_pc <= fd_pc;
+  end else begin
+    fd_pc <= next_pc;
+  end
+end
 
 
   // === DMEM/IMEM LOGIC ===
@@ -84,9 +105,10 @@ logic fd_ex_mw_idx2_dependence;
     mw_mem_out = dcache_dout; //input 
     dcache_addr = mw_alu_out; // output, address going into the dmem
     dcache_din = mw_data2; //output, address needed being to write
-    dcache_re = ~mw_mem_wen;//output, if we will read or write,output, read = 0, write = 1
+    dcache_re = (mw_inst[6:0] == OPC_LOAD);//output, you only read memory if you a load!
     icache_addr = fd_pc; //output, will always be feeding out pc_reg into that
     icache_re = 1'b1; //always perform read of instruction
+    dcache_we = mw_mem_wen ? mw_we_mask : 4'b0000;
     fd_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst
   end
   // === DMEM/IMEM LOGIC end ===
@@ -94,13 +116,16 @@ logic fd_ex_mw_idx2_dependence;
 
 
   always_comb begin
+    mw_we_mask = 4'b0000;
+
     // --- WB SELECTION ---
     //mw_wb_sel
     case (mw_inst[6:0]) //opcode
-      OPC_ARI_ITYPE, OPC_ARI_RTYPE, OPC_AUIPC: mw_wb_data = ex_alu_out;
+      OPC_ARI_ITYPE, OPC_ARI_RTYPE, OPC_AUIPC, OPC_LUI: mw_wb_data = mw_alu_out;
       OPC_LOAD: mw_wb_data = mw_ld_out;
-      OPC_JAL, OPC_JALR: mw_wb_data = mw_pc;
-      default: mw_wb_data = mw_ld_out;
+      OPC_JAL, OPC_JALR: mw_wb_data = mw_pc + 32'd4;
+      //blank value, we dont care
+      default: mw_wb_data = 32'b0;
     endcase
     // --- WB SELECTION end ---
 
@@ -128,7 +153,7 @@ logic fd_ex_mw_idx2_dependence;
     // -- REG/MEM WRITE ENABLE ---
     //only write to the register if you are these instructions
     case (mw_inst[6:0])//opcode
-      OPC_ARI_RTYPE, OPC_ARI_ITYPE, OPC_JAL, OPC_JALR, OPC_LOAD, OPC_AUIPC: begin  
+      OPC_ARI_RTYPE, OPC_ARI_ITYPE, OPC_JAL, OPC_JALR, OPC_LOAD, OPC_AUIPC, OPC_LUI: begin  
         if (mw_inst[11:7] == '0) begin
             mw_reg_wen = '0;
             mw_mem_wen = '0;
@@ -190,7 +215,7 @@ logic fd_ex_mw_idx2_dependence;
   ALUdec alu_decoder (
     .opcode(ex_inst[6:0]),
     .funct(ex_inst[14:12]),
-    .add_rshift_type(ex_inst[5]), //intput
+    .add_rshift_type(ex_inst[30]), //intput
     .a_sel(ex_a_sel),
     .b_sel(ex_b_sel),
     .ALUop(ex_alu_op) //output
@@ -244,14 +269,14 @@ always_ff @(posedge clk) begin
           ex_data2 <= ex_data2;
           ex_imm <= ex_imm;
           ex_inst <= ex_inst;
-        end if (load_use_hazard) begin
+        end else if (load_use_hazard) begin
           ex_pc    <= '0;
           ex_data1 <= '0;
           ex_data2 <= '0;
           ex_imm   <= '0;
           ex_inst  <= 32'h00000013;
         end else begin
-          ex_pc <= fd_pc;
+          ex_pc <= fd_pc - 32'd4; //to be on time with the instructions, keep pc leveled for auipc / jals/ branches
           ex_data1 <= fd_data1;
           ex_data2 <= fd_data2;
           ex_imm <= fd_imm;
@@ -267,7 +292,6 @@ always_ff @(posedge clk) begin
           mw_alu_out <= '0;
           mw_data1 <= '0;
           mw_data2 <= '0;
-          mw_csr_state <= '0;
           mw_inst  <= '0;
           
  
@@ -277,8 +301,8 @@ always_ff @(posedge clk) begin
           mw_alu_out <= mw_alu_out;
           mw_data1 <= mw_data1;
           mw_data2 <= mw_data2;
-          mw_csr_state <= mw_csr_state;
           mw_inst  <= mw_inst;
+          mw_imm <= mw_imm;
           
         end
         
@@ -287,8 +311,8 @@ always_ff @(posedge clk) begin
           mw_alu_out <= ex_alu_out;
           mw_data1 <= ex_data1;
           mw_data2 <= ex_data2;
-          mw_csr_state <= ex_csr_state;
           mw_inst  <= ex_inst;
+          mw_imm <= ex_imm;
         end
 end 
 
@@ -299,6 +323,8 @@ end
 
 // --Check if the instruction uses idx1 or idx2. -- 
 always_comb begin
+  fd_uses_idx1 = 1'b0;
+  fd_uses_idx2 = 1'b0;
 
   ex_is_load = (ex_inst[6:0] == OPC_LOAD);
 
@@ -324,6 +350,7 @@ always_comb begin
     OPC_LUI: fd_uses_idx1 = 1'b0;
     OPC_AUIPC: fd_uses_idx1 = 1'b0;
     OPC_JAL: fd_uses_idx1 = 1'b0;
+    OPC_CSR: fd_uses_idx1 = 1'b1;
 
     default: begin
     fd_uses_idx1 = 1'b0;
@@ -346,57 +373,78 @@ end
 
     // - Load Use Hazard -
     // In the case of a load use hazard, we would want to freeze the FD stage, while allowing the load instruction currently in the execute stage to propagate through the pipeline. The value is then computed after memory access in MEM_WB. 
-    load_use_hazard = (fd_inst[11:7] != 0) && ex_is_load && (fd_ex_rd_idx1_dependence || fd_ex_rd_idx2_dependence); 
-  end
-
-    //-- Forwarding logic --
-    always_comb begin
-      // - Simple FD/EXE Dependence Forwarding - 
-      if ((fd_uses_idx1 && fd_ex_rd_idx1_dependence) && !(fd_uses_idx2 && fd_ex_rd_idx2_dependence)) begin 
-        //EXE: addi x1 x2 2
-        //FD: add x3 x1 x4
-        fd_data1 = ex_alu_out;
-        //stall = 1;
-      end else if (!(fd_uses_idx1 && fd_ex_rd_idx1_dependence) && (fd_uses_idx2 && fd_ex_rd_idx2_dependence)) begin
-        //EXE: addi x1 x2 2
-        //FD: add x3 x4 x1
-        fd_data2 = ex_alu_out; 
-        //stall = 1;
-      end else if ((fd_uses_idx1 && fd_ex_rd_idx1_dependence) && (fd_uses_idx2 && fd_ex_rd_idx2_dependence)) begin  
-        //EXE: addi x1 x2 2
-        //FD: add x3 x1 x14
-        fd_data1 = ex_alu_out; 
-        fd_data2 = ex_alu_out; 
-        //stall = 1;
-
-        // - Load Use Raw hazard forwarding  -
-        //***Our FD/EX register pipeline walls already internally checks for a load_use_hazard to insert a no op. 
-        //These must stall at least one cycle. We can then check dependencies between FD and MW now.  
-    end else if (ex_is_load && (fd_uses_idx1 && fd_mw_rd_idx1_dependence) && !(fd_uses_idx2 && fd_ex_mw_idx2_dependence)) begin
-        //EXE: ld x1 0(x5)
-        //FD: add x3 x4 x1
-        fd_data1 = mw_mem_out;
-        //stall = 1;
-    end else if (ex_is_load && !(fd_uses_idx1 && fd_mw_rd_idx1_dependence) && (fd_uses_idx2 && fd_ex_mw_idx2_dependence)) begin
-        //EXE: ld x1 0(x5)
-        //FD: add x3 x4 x1
-        fd_data2 = mw_mem_out;
-        //stall = 1;
-    end
-    else if (ex_is_load && (fd_uses_idx1 && fd_mw_rd_idx1_dependence) && (fd_uses_idx2 && fd_ex_mw_idx2_dependence)) begin
-        //EXE: ld x1 0(x5)
-        //FD: add x3 x1 x1
-        fd_data1 = mw_mem_out;
-        fd_data2 = mw_mem_out;
-        //stall = 1; 
-    end
-    else begin
-      fd_data1 = raw_data1; //According to emma yayyy
-      fd_data2 = raw_data2; 
+    load_use_hazard = ex_is_load && (fd_ex_rd_idx1_dependence || fd_ex_rd_idx2_dependence); 
     end 
+    // //******************replacement
+    // load_use_hazard = (fd_inst[11:7] != 0) && ex_is_load && (fd_ex_rd_idx1_dependence || fd_ex_rd_idx2_dependence); 
+    //  end
+    //     //******************replacement
+  //-- Forwarding logic --
+  always_comb begin
+    // fd_data1 forwarding
+    if (fd_uses_idx1 && fd_ex_rd_idx1_dependence && !ex_is_load)
+      fd_data1 = ex_alu_out;
+    else if (fd_uses_idx1 && fd_mw_rd_idx1_dependence)
+      fd_data1 = mw_wb_data;
+    else
+      fd_data1 = raw_data1;
 
-    end
+    // fd_data2 forwarding
+    if (fd_uses_idx2 && fd_ex_rd_idx2_dependence && !ex_is_load)
+      fd_data2 = ex_alu_out;
+    else if (fd_uses_idx2 && fd_mw_rd_idx2_dependence)
+      fd_data2 = mw_wb_data;
+    else
+      fd_data2 = raw_data2;
+  end
+    //     //******************replacement
+    // always_comb begin
+    //   // - Simple FD/EXE Dependence Forwarding - 
+    //   if ((fd_uses_idx1 && fd_ex_rd_idx1_dependence) && !(fd_uses_idx2 && fd_ex_rd_idx2_dependence)) begin 
+    //     //EXE: addi x1 x2 2
+    //     //FD: add x3 x1 x4
+    //     fd_data1 = ex_alu_out;
+    //     //stall = 1;
+    //   end else if (!(fd_uses_idx1 && fd_ex_rd_idx1_dependence) && (fd_uses_idx2 && fd_ex_rd_idx2_dependence)) begin
+    //     //EXE: addi x1 x2 2
+    //     //FD: add x3 x4 x1
+    //     fd_data2 = ex_alu_out; 
+    //     //stall = 1;
+    //   end else if ((fd_uses_idx1 && fd_ex_rd_idx1_dependence) && (fd_uses_idx2 && fd_ex_rd_idx2_dependence)) begin  
+    //     //EXE: addi x1 x2 2
+    //     //FD: add x3 x1 x14
+    //     fd_data1 = ex_alu_out; 
+    //     fd_data2 = ex_alu_out; 
+    //     //stall = 1;
 
+    //     // - Load Use Raw hazard forwarding  -
+    //     //***Our FD/EX register pipeline walls already internally checks for a load_use_hazard to insert a no op. 
+    //     //These must stall at least one cycle. We can then check dependencies between FD and MW now.  
+    // end else if (ex_is_load && (fd_uses_idx1 && fd_mw_rd_idx1_dependence) && !(fd_uses_idx2 &&  fd_mw_rd_idx2_dependence)) begin //replaced fd_ex_mw_idx2_dependence w/ fd_mw_rd_idx2_dependence
+    //     //EXE: ld x1 0(x5)
+    //     //FD: add x3 x4 x1
+    //     fd_data1 = mw_mem_out;
+    //     //stall = 1;
+    // end else if (ex_is_load && !(fd_uses_idx1 && fd_mw_rd_idx1_dependence) && (fd_uses_idx2 && fd_mw_rd_idx2_dependence)) begin //replaced fd_ex_mw_idx2_dependence w/ fd_mw_rd_idx2_dependence
+    //     //EXE: ld x1 0(x5)
+    //     //FD: add x3 x4 x1
+    //     fd_data2 = mw_mem_out;
+    //     //stall = 1;
+    // end
+    // else if (ex_is_load && (fd_uses_idx1 && fd_mw_rd_idx1_dependence) && (fd_uses_idx2 && fd_mw_rd_idx2_dependence)) begin //replaced fd_ex_mw_idx2_dependence w/ fd_mw_rd_idx2_dependence
+    //     //EXE: ld x1 0(x5)
+    //     //FD: add x3 x1 x1
+    //     fd_data1 = mw_mem_out;
+    //     fd_data2 = mw_mem_out;
+    //     //stall = 1; 
+    // end
+    // else begin
+    //   fd_data1 = raw_data1; //According to emma yayyy
+    //   fd_data2 = raw_data2; 
+    // end 
+
+    // end
+    //   //******************replacement
     //=== Data Hazard Detection and FORWARDING end === 
 
     // ===CSR Logic===
@@ -408,12 +456,12 @@ end
           csr = mw_data1;
         end
         FNC_RWI: begin
-          csr = mw_imm;
+          csr = {27'b0, mw_inst[19:15]}; //need to extend value
         end
+        default: csr = '0;
       endcase
     end
   end
-
 
 endmodule
 

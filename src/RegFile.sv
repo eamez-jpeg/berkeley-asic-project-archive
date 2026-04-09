@@ -20,23 +20,27 @@ module RegFile (
     always_ff @(posedge clk) begin
         //starting from the beginning
         if (rst) begin
-            read_data1 = '0;
-            read_data2 = '0;
+            // read_data1 = '0;
+            // read_data2 = '0;
             //ASK OH, how is this synthesized? Is there a more efficent way to reset every register
             for (int i = 0; i < 32; i++) begin
-                reg_file[i] = '0;
+                reg_file[i] <= '0;
             end
         end
         //write values
-        else if (reg_wen) begin
-            reg_file[write_idx] = write_data;
-        end
+        else if (reg_wen && (write_idx != 5'd0)) begin
+                reg_file[write_idx] <= write_data;
+            end
 
-        read_data1 = read_idx1 == 5'b0 ? 32'b0 : reg_file[read_idx1]; 
-        read_data2 = read_idx2 == 5'b0 ? 32'b0 : reg_file[read_idx2];
+        
     end 
     //read values
     //asychronous read, just grab the value right away
     //reading x0? --> '0, else data
+
+    always_comb begin
+        read_data1 = read_idx1 == 5'b0 ? 32'b0 : reg_file[read_idx1]; 
+        read_data2 = read_idx2 == 5'b0 ? 32'b0 : reg_file[read_idx2];
+    end
 
 endmodule
