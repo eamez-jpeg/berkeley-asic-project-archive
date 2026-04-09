@@ -77,7 +77,9 @@ logic [4:0] fd_rs1, fd_rs2, ex_rd, mw_rd;
   assign dcache_re = ~mw_memrw;//output, if we will read or write,output, read = 0, write = 1
   assign icache_addr = fd_pc; //output, will always be feeding out pc_reg into that
   assign icache_re = 1'b1; //always perform read of instruction
-  assign fd_inst = (branch_taken | hazard_flag) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst
+
+  //branch detection
+  assign fd_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst
   // === DMEM/IMEM LOGIC end ===
   // === WRITE BACK CONTROL ===
 
