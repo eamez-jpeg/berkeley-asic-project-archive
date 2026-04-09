@@ -14,7 +14,9 @@ import alu_op_pkg::*;
 
 module ALUdec (
   input  logic [31:0] inst,
-  input  logic       add_rshift_type,
+  // input  logic [6:0] opcode,
+  // input logic [2:0] funct,
+  input  logic add_rshift_type,
   output logic a_sel,
   output logic b_sel,
   output alu_op_t    ALUop
@@ -27,12 +29,12 @@ module ALUdec (
   //inst[14:12] this is func3
 
   always_comb begin
-  a_sel = '0;
-  b_sel = '0;
 
   case (inst[6:0]) //opcode
     //If opcode := R-Type Inst
     OPC_ARI_RTYPE: begin
+      a_sel = '0;
+      b_sel = '0;
       case (inst[14:12])
           FNC_ADD_SUB: begin
             if (add_rshift_type == FNC2_ADD) begin
@@ -55,8 +57,6 @@ module ALUdec (
           FNC_XOR: ALUop = ALU_XOR;
           FNC_OR: ALUop = ALU_OR;
           FNC_AND: ALUop = ALU_AND;
-          a_sel = '0;
-          b_sel = '0;
         //End funct3
       endcase
     end
@@ -65,7 +65,7 @@ module ALUdec (
     //If opcode := I-Type Inst
     OPC_ARI_ITYPE: begin
       a_sel = '0;
-      b_sel = 1;
+      b_sel = '1;
         case (inst[14:12])
           FNC_ADD_SUB: ALUop = ALU_ADD;
           FNC_SRL_SRA: begin 
@@ -126,27 +126,39 @@ module ALUdec (
 
 
     //If opcode := J-Type Inst
-    OPC_JAL:
+    OPC_JAL: begin
       a_sel = '1;
       b_sel = '1;
       ALUop = ALU_ADD;
+    end
 
-    OPC_JALR:
+    OPC_JALR: begin
       a_sel = '0;
       b_sel = '1;
       ALUop = ALU_ADD;
+    end
 
     //If opcode := U-Type Inst
-    OPC_LUI: 
+    OPC_LUI: begin
       a_sel = '0;
       b_sel = '1;
       ALUop = ALU_COPY_B;
+  end
 
-    OPC_AUIPC: 
+    OPC_AUIPC: begin
       a_sel = '1;
       b_sel = '1;
       ALUop = ALU_ADD;
+    end
+
+
+  default: begin 
+    a_sel = '0;
+    b_sel = '0;
+  end
     endcase
+
+
   end
 
 endmodule

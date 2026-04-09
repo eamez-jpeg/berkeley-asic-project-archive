@@ -34,14 +34,19 @@ logic [31:0] ex_inst;
 logic [31:0] ex_imm;
 logic [31:0] ex_data1;
 logic [31:0] ex_data2;
+logic [31:0] mw_data1;
+logic [31:0] mw_data2;
+logic [31:0] raw_data1;
+logic [31:0] raw_data2;
 logic [31:0] ex_alu_a;
 logic [31:0] ex_alu_b;
 logic [31:0] ex_alu_out;
 logic [3:0]  ex_alu_op;
 logic [4:0]  ex_rd;
+logic [4:0] ex_csr_state;
 logic branch_taken;
 logic breq_signal;
-logic brlt_signal
+logic brlt_signal;
 logic ex_a_sel;
 logic ex_b_sel;
 
@@ -49,14 +54,16 @@ logic ex_b_sel;
 logic [31:0] mw_pc;
 logic [31:0] mw_inst;
 logic [31:0] mw_alu_out;
-logic [31:0] mw_rd2;
+logic [31:0] mw_data2;
 logic [31:0] mw_mem_out;
 logic [31:0] mw_ld_out;
 logic [31:0] mw_wb_data;
 logic [4:0]  mw_rd;
 logic [3:0]  mw_we_mask;
-logic        mw_memrw;
+logic        mw_mem_wen;
 logic        mw_reg_wen;
+logic [4:0] mw_csr_state;
+logic [31:0] mw_imm;
 
 logic fd_uses_idx1, fd_uses_idx2;
 logic ex_is_load;
@@ -68,6 +75,7 @@ logic ex_reg_wen;
 logic [31:0] rf_data1, rf_data2;
 logic [31:0] mw_forward_data;
 logic [4:0] fd_rs1, fd_rs2, ex_rd, mw_rd;
+logic fd_ex_mw_idx2_dependence;
 
 
   // === DMEM/IMEM LOGIC ===
@@ -75,8 +83,8 @@ logic [4:0] fd_rs1, fd_rs2, ex_rd, mw_rd;
   always_comb begin
     mw_mem_out = dcache_dout; //input 
     dcache_addr = mw_alu_out; // output, address going into the dmem
-    dcache_din = mw_rd2; //output, address needed being to write
-    dcache_re = ~mw_memrw;//output, if we will read or write,output, read = 0, write = 1
+    dcache_din = mw_data2; //output, address needed being to write
+    dcache_re = ~mw_mem_wen;//output, if we will read or write,output, read = 0, write = 1
     icache_addr = fd_pc; //output, will always be feeding out pc_reg into that
     icache_re = 1'b1; //always perform read of instruction
     fd_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst
@@ -91,7 +99,7 @@ logic [4:0] fd_rs1, fd_rs2, ex_rd, mw_rd;
     case (mw_inst[6:0]) //opcode
       OPC_ARI_ITYPE, OPC_ARI_RTYPE, OPC_AUIPC: mw_wb_data = ex_alu_out;
       OPC_LOAD: mw_wb_data = mw_ld_out;
-      OPC_JAL, OPC_JALR: mw_wb_data = mw_p;
+      OPC_JAL, OPC_JALR: mw_wb_data = mw_pc;
       default: mw_wb_data = mw_ld_out;
     endcase
     // --- WB SELECTION end ---
@@ -106,10 +114,15 @@ logic [4:0] fd_rs1, fd_rs2, ex_rd, mw_rd;
           FNC_LB : mw_ld_out = {{24{mw_mem_out[7]}},  mw_mem_out[7:0]}  ; //lb
           FNC_LHU : mw_ld_out ={16'b0, mw_mem_out[15:0]}            ; //lhu
           FNC_LBU : mw_ld_out ={24'b0, mw_mem_out[7:0]}             ; //lbu
-      endcase else begin
+          default: mw_ld_out = mw_mem_out; 
+      endcase
+      end 
+
+      //Else suite is here for latch issues. 
+       else begin
           mw_ld_out = mw_mem_out; 
       end
-      end
+
     // --- LOAD TYPE SELECTION end ---
 
     // -- REG/MEM WRITE ENABLE ---
@@ -177,15 +190,15 @@ logic [4:0] fd_rs1, fd_rs2, ex_rd, mw_rd;
   ALUdec alu_decoder (
     .inst(ex_inst), //input
     .add_rshift_type(ex_inst[5]), //intput
-    .ALUop(ex_alu_op), //output
+    .a_sel(ex_a_sel),
+    .b_sel(ex_b_sel),
+    .ALUop(ex_alu_op) //output
   );
 
   ALU alu (
     .A(ex_alu_a), //input
     .B(ex_alu_b), //input
     .ALUop(ex_alu_op), //input
-    .a_sel(ex_a_sel),
-    .b_sel(ex_b_sel),
     .Out(ex_alu_out) //output
   );
 
@@ -196,9 +209,9 @@ logic [4:0] fd_rs1, fd_rs2, ex_rd, mw_rd;
   // ===  ALU MODULE end ===
 
   // === BRANCH TAKEN LOGIC === 
-    assign breq_signal = ex_data1 == exdata2; 
+    assign breq_signal = ex_data1 == ex_data2; 
     //unsigned == 1, signed = 0, comes from middle bit of func3
-    assign brlt = (ex_inst[12]) ? ($unsigned(ex_data1) < $unsigned(ex_data2)) :
+    assign brlt_signal = (ex_inst[12]) ? ($unsigned(ex_data1) < $unsigned(ex_data2)) :
                                   ($signed(ex_data1) < $signed(ex_data2));
 
     assign branch_taken =
@@ -251,22 +264,27 @@ always_ff @(posedge clk) begin
           //reset out
           mw_pc <= '0;
           mw_alu_out <= '0;
+          mw_data1 <= '0;
           mw_data2 <= '0;
           mw_csr_state <= '0;
           mw_inst  <= '0;
+          
  
         end 
         else if (stall) begin //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
           mw_pc <= mw_pc;
           mw_alu_out <= mw_alu_out;
+          mw_data1 <= mw_data1;
           mw_data2 <= mw_data2;
           mw_csr_state <= mw_csr_state;
           mw_inst  <= mw_inst;
+          
         end
         
         else begin
           mw_pc <= ex_pc;
           mw_alu_out <= ex_alu_out;
+          mw_data1 <= ex_data1;
           mw_data2 <= ex_data2;
           mw_csr_state <= ex_csr_state;
           mw_inst  <= ex_inst;
@@ -284,12 +302,12 @@ always_comb begin
   ex_is_load = (ex_inst[6:0] == OPC_LOAD);
 
   unique case (fd_inst[6:0])
-    OPC_RTYPE: begin
+    OPC_ARI_RTYPE: begin
       fd_uses_idx1 = 1'b1;
       fd_uses_idx2 = 1'b1;
 
     end
-    OPC_ITYPE: fd_uses_idx1 = 1'b1;
+    OPC_ARI_ITYPE: fd_uses_idx1 = 1'b1;
     OPC_LOAD: begin fd_uses_idx1 = 1'b1;
     end
     OPC_STORE: begin 
@@ -327,7 +345,7 @@ end
 
     // - Load Use Hazard -
     // In the case of a load use hazard, we would want to freeze the FD stage, while allowing the load instruction currently in the execute stage to propagate through the pipeline. The value is then computed after memory access in MEM_WB. 
-    load_use_hazard = (fd_inst[11:7] != 0) && ex_is_load && (fd_ex_rd_idx1_dependencee || fd_ex_rd_idx2_dependence); 
+    load_use_hazard = (fd_inst[11:7] != 0) && ex_is_load && (fd_ex_rd_idx1_dependence || fd_ex_rd_idx2_dependence); 
   end
 
     //-- Forwarding logic --
@@ -381,14 +399,19 @@ end
     //=== Data Hazard Detection and FORWARDING end === 
 
     // ===CSR Logic===
-
-    if ((mw_inst [6:0] == OPC_CSR) && mw_inst[31:20] == CSR_TOHOST) begin //Check the opcode and funct3, as well as the CSR address
-      case (mw_inst[14:12]) //Funct 3 decides if we take from rs1 or imm
-      FNC_RW: csr <= exe_rs1;
-      FNC_RWI: csr <= exe_imm;
-
+  always_comb begin
+    csr = '0;
+    if ((mw_inst[6:0] == OPC_CSR) && (mw_inst[31:20] == CSR_TOHOST)) begin
+      case (mw_inst[14:12]) //funct3
+        FNC_RW: begin
+          csr = mw_data1;
+        end
+        FNC_RWI: begin
+          csr = mw_imm;
+        end
       endcase
     end
+  end
 
 
 endmodule
