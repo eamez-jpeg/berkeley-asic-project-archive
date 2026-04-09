@@ -188,12 +188,13 @@ logic fd_ex_mw_idx2_dependence;
 
   // ===  ALU MODULE ===
   ALUdec alu_decoder (
-    .inst(ex_inst), //input
+    .opcode(ex_inst[6:0]),
+    .funct(ex_inst[14:12]),
     .add_rshift_type(ex_inst[5]), //intput
     .a_sel(ex_a_sel),
     .b_sel(ex_b_sel),
     .ALUop(ex_alu_op) //output
-  );
+  )
 
   ALU alu (
     .A(ex_alu_a), //input
