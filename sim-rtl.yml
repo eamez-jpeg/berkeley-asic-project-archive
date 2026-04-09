@@ -41,7 +41,7 @@ tb_name: &TB_NAME "ALUTestbench"
 # tb_name: &TB_NAME "ALUTestVectorTestbench"
 # tb_name: &TB_NAME "rocketTestHarness"
 
-# RTL Simulation Variables
+error# RTL Simulation Variables
 sim.inputs:
   input_files: *SIM_VERILOG_SRC
   timescale:   "1ns/1ps"
