@@ -194,7 +194,7 @@ logic fd_ex_mw_idx2_dependence;
     .a_sel(ex_a_sel),
     .b_sel(ex_b_sel),
     .ALUop(ex_alu_op) //output
-  )
+  );
 
   ALU alu (
     .A(ex_alu_a), //input

@@ -22,10 +22,10 @@ simVerilogSrc: &SIM_VERILOG_SRC
   - "src/Opcode_pkg.sv"  
   - "src/ALUop_pkg.sv"
   - "src/const_pkg.sv"
-  - "src/IMMGEN.sv"
   - "src/ALU.sv"
-  - "src/RegFile.sv"
   - "src/ALUdec.sv"
+  - "src/IMMGEN.sv"
+  - "src/RegFile.sv"
   - "src/Riscv151.sv"
   - "src/Memory151.sv"
   - "src/ExtMemModel.sv"
@@ -39,11 +39,10 @@ simVerilogSrc: &SIM_VERILOG_SRC
   - "src/antenna_stub.sv"
   # Add more files here if you need
 
-    #tb_name: &TB_NAME "ALUTestbench"
-# tb_name: &TB_NAME "ALUTestVectorTestbench"
+  #tb_name: &TB_NAME "ALUTestbench"
+  # tb_name: &TB_NAME "ALUTestVectorTestbench"
 tb_name: &TB_NAME "rocketTestHarness"
-
-error# RTL Simulation Variables
+# RTL Simulation Variables
 sim.inputs:
   input_files: *SIM_VERILOG_SRC
   timescale:   "1ns/1ps"
