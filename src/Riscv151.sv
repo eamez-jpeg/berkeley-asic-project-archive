@@ -79,21 +79,19 @@ logic [31:0] next_pc;
 
 always_comb begin
   if (branch_taken) begin
-    if (ex_inst[6:0] == OPC_JALR)
-      next_pc = (ex_data1 + ex_imm) & 32'hffff_fffe;
+    if (ex_inst[6:0] == OPC_JALR) 
+      next_pc = (ex_data1 + ex_imm) & 32'hffff_fffe; //matching jalr to skip out on 0th bit bc we want even numbers
     else
-      next_pc = ex_pc + ex_imm;
-  end else begin
-    next_pc = fd_pc + 32'd4;
+      next_pc = ex_pc + ex_imm; //going to where you branched ex_pc + immediate
+  end else begin 
+    next_pc = fd_pc + 32'd4; //continueing the instructions
   end
 end
 
 always_ff @(posedge clk) begin
   if (reset) begin
     fd_pc <= PC_RESET;
-  end else if (stall) begin
-    fd_pc <= fd_pc;
-  end else if (load_use_hazard) begin
+  end else if (stall | load_use_hazard) begin  // stall if anything happens
     fd_pc <= fd_pc;
   end else begin
     fd_pc <= next_pc;
@@ -107,7 +105,7 @@ end
     mw_mem_out = dcache_dout; //input 
     dcache_addr = mw_alu_out; // output, address going into the dmem
     dcache_din = mw_data2; //output, address needed being to write
-    dcache_re = (mw_inst[6:0] == OPC_LOAD);//output, if we will read or write,output, read = 0, write = 1
+    dcache_re = (mw_inst[6:0] == OPC_LOAD);//output, you only read memory if you a load!
     icache_addr = fd_pc; //output, will always be feeding out pc_reg into that
     icache_re = 1'b1; //always perform read of instruction
     dcache_we = mw_mem_wen ? mw_we_mask : 4'b0000;
@@ -126,6 +124,7 @@ end
       OPC_ARI_ITYPE, OPC_ARI_RTYPE, OPC_AUIPC, OPC_LUI: mw_wb_data = mw_alu_out;
       OPC_LOAD: mw_wb_data = mw_ld_out;
       OPC_JAL, OPC_JALR: mw_wb_data = mw_pc + 32'd4;
+      //blank value, we dont care
       default: mw_wb_data = 32'b0;
     endcase
     // --- WB SELECTION end ---
@@ -276,9 +275,8 @@ always_ff @(posedge clk) begin
           ex_data2 <= '0;
           ex_imm   <= '0;
           ex_inst  <= 32'h00000013;
-          
         end else begin
-          ex_pc <= fd_pc - 32'd4;
+          ex_pc <= fd_pc - 32'd4; //to be on time with the instructions, keep pc leveled for auipc / jals/ branches
           ex_data1 <= fd_data1;
           ex_data2 <= fd_data2;
           ex_imm <= fd_imm;
@@ -375,32 +373,30 @@ end
 
     // - Load Use Hazard -
     // In the case of a load use hazard, we would want to freeze the FD stage, while allowing the load instruction currently in the execute stage to propagate through the pipeline. The value is then computed after memory access in MEM_WB. 
-    load_use_hazard = ex_is_load &&
-                  (fd_ex_rd_idx1_dependence || fd_ex_rd_idx2_dependence);
+    load_use_hazard = ex_is_load && (fd_ex_rd_idx1_dependence || fd_ex_rd_idx2_dependence); 
     end 
     // //******************replacement
     // load_use_hazard = (fd_inst[11:7] != 0) && ex_is_load && (fd_ex_rd_idx1_dependence || fd_ex_rd_idx2_dependence); 
     //  end
     //     //******************replacement
-    // //-- Forwarding logic --
+  //-- Forwarding logic --
+  always_comb begin
+    // fd_data1 forwarding
+    if (fd_uses_idx1 && fd_ex_rd_idx1_dependence && !ex_is_load)
+      fd_data1 = ex_alu_out;
+    else if (fd_uses_idx1 && fd_mw_rd_idx1_dependence)
+      fd_data1 = mw_wb_data;
+    else
+      fd_data1 = raw_data1;
 
-always_comb begin
-  // fd_data1 forwarding
-  if (fd_uses_idx1 && fd_ex_rd_idx1_dependence && !ex_is_load)
-    fd_data1 = ex_alu_out;
-  else if (fd_uses_idx1 && fd_mw_rd_idx1_dependence)
-    fd_data1 = mw_wb_data;
-  else
-    fd_data1 = raw_data1;
-
-  // fd_data2 forwarding
-  if (fd_uses_idx2 && fd_ex_rd_idx2_dependence && !ex_is_load)
-    fd_data2 = ex_alu_out;
-  else if (fd_uses_idx2 && fd_mw_rd_idx2_dependence)
-    fd_data2 = mw_wb_data;
-  else
-    fd_data2 = raw_data2;
-end
+    // fd_data2 forwarding
+    if (fd_uses_idx2 && fd_ex_rd_idx2_dependence && !ex_is_load)
+      fd_data2 = ex_alu_out;
+    else if (fd_uses_idx2 && fd_mw_rd_idx2_dependence)
+      fd_data2 = mw_wb_data;
+    else
+      fd_data2 = raw_data2;
+  end
     //     //******************replacement
     // always_comb begin
     //   // - Simple FD/EXE Dependence Forwarding - 
