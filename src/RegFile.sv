@@ -7,7 +7,7 @@ module RegFile (
     input  logic [4:0] read_idx1, //input data 1
     input  logic [4:0] read_idx2, //input data 2
     input  logic [31:0] write_data, //write data from MW
-    input  logic write_idx, //this is the return addr from MW
+    input  logic [4:0] write_idx, //this is the return addr from MW
     input  logic reg_wen, //write or not
     input  logic clk,
     input  logic rst,
@@ -31,11 +31,12 @@ module RegFile (
         else if (reg_wen) begin
             reg_file[write_idx] = write_data;
         end
+
+        read_data1 = read_idx1 == 5'b0 ? 32'b0 : reg_file[read_idx1]; 
+        read_data2 = read_idx2 == 5'b0 ? 32'b0 : reg_file[read_idx2];
     end 
     //read values
     //asychronous read, just grab the value right away
     //reading x0? --> '0, else data
-    assign read_data1 = read_idx1 == 5'b0 ? 32'b0 : reg_file[read_idx1]; 
-    assign read_data2 = read_idx2 == 5'b0 ? 32'b0 : reg_file[read_idx2];
 
 endmodule
