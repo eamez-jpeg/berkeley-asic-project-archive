@@ -26,7 +26,6 @@ module ALUdec (
   //add_rshift_type := funct7 --> more narrow ie(chose between and OR sub)
  
   //funct this is func3
-
   always_comb begin
 
   case (opcode) //opcode
@@ -35,21 +34,8 @@ module ALUdec (
       a_sel = '0;
       b_sel = '0;
       case (funct)
-          FNC_ADD_SUB: begin
-            if (add_rshift_type == FNC2_ADD) begin
-              ALUop = ALU_ADD;
-            end else if (add_rshift_type == FNC2_SUB) begin
-              ALUop = ALU_SUB;
-            end
-          end
-
-          FNC_SRL_SRA: begin
-            if (add_rshift_type == FNC2_SRL) begin
-                ALUop = ALU_SRL;
-              end else if (add_rshift_type == FNC2_SRA) begin
-                ALUop = ALU_SRA;
-              end 
-            end 
+          FNC_ADD_SUB: ALUop = add_rshift_type ? ALU_SUB : ALU_ADD;
+          FNC_SRL_SRA: ALUop = add_rshift_type ? ALU_SRA : ALU_SRL;
           FNC_SLL: ALUop = ALU_SLL;
           FNC_SLT: ALUop = ALU_SLT;
           FNC_SLTU: ALUop = ALU_SLTU;
@@ -67,13 +53,7 @@ module ALUdec (
       b_sel = '1;
         case (funct)
           FNC_ADD_SUB: ALUop = ALU_ADD;
-          FNC_SRL_SRA: begin 
-            if (add_rshift_type == FNC2_SRL) begin
-              ALUop = ALU_SRL;
-            end else if (add_rshift_type == FNC2_SRA) begin
-              ALUop = ALU_SRA;
-            end 
-          end
+          FNC_SRL_SRA: ALUop = add_rshift_type ? ALU_SRA : ALU_SRL;
           FNC_SLL: ALUop = ALU_SLL;
           FNC_SLT: ALUop = ALU_SLT;
           FNC_SLTU: ALUop = ALU_SLTU;
