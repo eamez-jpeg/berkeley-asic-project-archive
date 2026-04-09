@@ -30,7 +30,7 @@ module ALUdec (
   a_sel = '0;
   b_sel = '0;
 
-  case (inst[6:0]) opcode
+  case (inst[6:0]) //opcode
     //If opcode := R-Type Inst
     OPC_ARI_RTYPE: begin
       case (inst[14:12])
@@ -55,8 +55,8 @@ module ALUdec (
           FNC_XOR: ALUop = ALU_XOR;
           FNC_OR: ALUop = ALU_OR;
           FNC_AND: ALUop = ALU_AND;
-          a_sel = 0;
-          b_sel = 0;
+          a_sel = '0;
+          b_sel = '0;
         //End funct3
       endcase
     end
