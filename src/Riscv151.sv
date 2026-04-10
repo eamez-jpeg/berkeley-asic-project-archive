@@ -75,7 +75,10 @@ logic [31:0] mw_forward_data;
 logic [4:0] fd_rs1, fd_rs2;
 
 
+logic [31:0] fd_pc_reg;
+logic [31:0] fetch_pc;
 logic [31:0] next_pc;
+
 
 always_comb begin
   if (branch_taken) begin
@@ -84,29 +87,34 @@ always_comb begin
     else
       next_pc = ex_pc + ex_imm; //going to where you branched ex_pc + immediate
   end else begin 
-    next_pc = fd_pc + 32'd4; //continueing the instructions
+    next_pc = fetch_pc + 32'd4; //continueing the instructions
   end
 end
 
 always_ff @(posedge clk) begin
   if (reset) begin
-    fd_pc <= PC_RESET;
+    fetch_pc <= PC_RESET;
+    fd_pc_reg <= PC_RESET;
   end else if (stall | load_use_hazard) begin  // stall if anything happens
-    fd_pc <= fd_pc;
+    fetch_pc <= fetch_pc;
+    fd_pc_reg <= fd_pc_reg;
   end else begin
-    fd_pc <= next_pc;
+     fetch_pc <= next_pc;
+    fd_pc_reg  <= fetch_pc;
   end
 end
 
 
   // === DMEM/IMEM LOGIC ===
 
+
   always_comb begin
     mw_mem_out = dcache_dout; //input 
     dcache_addr = mw_alu_out; // output, address going into the dmem
     dcache_din = mw_data2; //output, address needed being to write
     dcache_re = (mw_inst[6:0] == OPC_LOAD);//output, you only read memory if you a load!
-    icache_addr = fd_pc; //output, will always be feeding out pc_reg into that
+    //icache_addr = fd_pc; //output, will always be feeding out pc_reg into that
+    icache_addr = fetch_pc;
     icache_re = 1'b1; //always perform read of instruction
     dcache_we = mw_mem_wen ? mw_we_mask : 4'b0000;
     fd_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst
@@ -154,7 +162,7 @@ end
     //only write to the register if you are these instructions
     case (mw_inst[6:0])//opcode
       OPC_ARI_RTYPE, OPC_ARI_ITYPE, OPC_JAL, OPC_JALR, OPC_LOAD, OPC_AUIPC, OPC_LUI: begin  
-        if (mw_inst[11:7] == '0) begin
+        if (mw_inst[11:7] == '0) begin //rd
             mw_reg_wen = '0;
             mw_mem_wen = '0;
         end else begin 
@@ -269,14 +277,8 @@ always_ff @(posedge clk) begin
           ex_data2 <= ex_data2;
           ex_imm <= ex_imm;
           ex_inst <= ex_inst;
-        end else if (load_use_hazard) begin
-          ex_pc    <= '0;
-          ex_data1 <= '0;
-          ex_data2 <= '0;
-          ex_imm   <= '0;
-          ex_inst  <= 32'h00000013;
         end else begin
-          ex_pc <= fd_pc - 32'd4; //to be on time with the instructions, keep pc leveled for auipc / jals/ branches
+          ex_pc <= fd_pc_reg; //to be on time with the instructions, keep pc leveled for auipc / jals/ branches
           ex_data1 <= fd_data1;
           ex_data2 <= fd_data2;
           ex_imm <= fd_imm;
@@ -293,8 +295,6 @@ always_ff @(posedge clk) begin
           mw_data1 <= '0;
           mw_data2 <= '0;
           mw_inst  <= '0;
-          
- 
         end 
         else if (stall) begin //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
           mw_pc <= mw_pc;
@@ -303,7 +303,6 @@ always_ff @(posedge clk) begin
           mw_data2 <= mw_data2;
           mw_inst  <= mw_inst;
           mw_imm <= mw_imm;
-          
         end
         
         else begin
