@@ -82,10 +82,10 @@ logic [31:0] next_pc;
 
 always_comb begin
   if (branch_taken) begin
-    if (ex_inst[6:0] == OPC_JALR) 
-      next_pc = (ex_data1 + ex_imm) & 32'hffff_fffe; //matching jalr to skip out on 0th bit bc we want even numbers
-    else
-      next_pc = ex_pc + ex_imm; //going to where you branched ex_pc + immediate
+    if (ex_inst[6:0] == OPC_JALR) begin
+      next_pc = (ex_data1 + ex_imm) & 32'hffff_fffe; end//matching jalr to skip out on 0th bit bc we want even numbers
+      else begin
+      next_pc = ex_pc + ex_imm; end //going to where you branched ex_pc + immediate
   end else begin 
     next_pc = fetch_pc + 32'd4; //continueing the instructions
   end
@@ -98,8 +98,12 @@ always_ff @(posedge clk) begin
   end else if (stall | load_use_hazard) begin  // stall if anything happens
     fetch_pc <= fetch_pc;
     fd_pc_reg <= fd_pc_reg;
-  end else begin
-     fetch_pc <= next_pc;
+  end else if (branch_taken) begin
+    fetch_pc  <= next_pc;
+    fd_pc_reg <= '0;   // we dont want the inst if we
+  end
+  else begin
+    fetch_pc <= next_pc;
     fd_pc_reg  <= fetch_pc;
   end
 end
@@ -150,7 +154,6 @@ end
           default: mw_ld_out = mw_mem_out; 
       endcase
       end 
-
       //Else suite is here for latch issues. 
        else begin
           mw_ld_out = mw_mem_out; 
@@ -237,18 +240,19 @@ end
   );
 
   // --- ALU MUXES ---
-  assign ex_alu_a = (ex_a_sel == 1'b1) ? ex_pc : ex_data1;
-  assign ex_alu_b = (ex_b_sel == 1'b1) ? ex_imm : ex_data2;
+  always_comb begin
+     ex_alu_a = (ex_a_sel == 1'b1) ? ex_pc : ex_data1;
+     ex_alu_b = (ex_b_sel == 1'b1) ? ex_imm : ex_data2;
 
   // ===  ALU MODULE end ===
 
   // === BRANCH TAKEN LOGIC === 
-    assign breq_signal = ex_data1 == ex_data2; 
+     breq_signal = ex_data1 == ex_data2; 
     //unsigned == 1, signed = 0, comes from middle bit of func3
-    assign brlt_signal = (ex_inst[12]) ? ($unsigned(ex_data1) < $unsigned(ex_data2)) :
+     brlt_signal = (ex_inst[12]) ? ($unsigned(ex_data1) < $unsigned(ex_data2)) :
                                   ($signed(ex_data1) < $signed(ex_data2));
 
-    assign branch_taken =
+     branch_taken =
       ((ex_inst[6:0] == OPC_JAL) | (ex_inst[6:0] == OPC_JALR) |
       ((ex_inst[6:0] == OPC_BRANCH) && 
       ((ex_inst[14:12] == FNC_BEQ && breq_signal)  |
@@ -257,6 +261,7 @@ end
       (ex_inst[14:12] == FNC_BGE  && ~brlt_signal) |
       (ex_inst[14:12] == FNC_BLTU && brlt_signal)  |
       (ex_inst[14:12] == FNC_BGEU && ~brlt_signal))));
+  end
   // === BRANCH LOGIC end ===
 
    // ===  PIPELINE REGISTER WALLS ===
@@ -277,7 +282,8 @@ always_ff @(posedge clk) begin
           ex_data2 <= ex_data2;
           ex_imm <= ex_imm;
           ex_inst <= ex_inst;
-        end else begin
+        end
+        else begin
           ex_pc <= fd_pc_reg; //to be on time with the instructions, keep pc leveled for auipc / jals/ branches
           ex_data1 <= fd_data1;
           ex_data2 <= fd_data2;
@@ -304,7 +310,6 @@ always_ff @(posedge clk) begin
           mw_inst  <= mw_inst;
           mw_imm <= mw_imm;
         end
-        
         else begin
           mw_pc <= ex_pc;
           mw_alu_out <= ex_alu_out;
@@ -400,8 +405,7 @@ end
     // always_comb begin
     //   // - Simple FD/EXE Dependence Forwarding - 
     //   if ((fd_uses_idx1 && fd_ex_rd_idx1_dependence) && !(fd_uses_idx2 && fd_ex_rd_idx2_dependence)) begin 
-    //     //EXE: addi x1 x2 2
-    //     //FD: add x3 x1 x4
+    //   
     //     fd_data1 = ex_alu_out;
     //     //stall = 1;
     //   end else if (!(fd_uses_idx1 && fd_ex_rd_idx1_dependence) && (fd_uses_idx2 && fd_ex_rd_idx2_dependence)) begin
