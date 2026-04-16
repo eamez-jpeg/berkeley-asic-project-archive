@@ -21,34 +21,30 @@ module Riscv151 (
 );
 
 
-// --- Fetch/Decode Wires --- 
-logic [31:0] de_pc;
-logic [31:0] de_inst;
-logic [31:0] de_imm;
-logic [31:0] de_data1;
-logic [31:0] de_data2;
-
+// --- Fetch Wires --- 
+logic [31:0] fe_pc;
+logic [31:0] next_pc;
 //--- Execute Wires --- 
-logic [31:0] de_pc;
-logic [31:0] de_inst;
-logic [31:0] de_imm;
-logic [31:0] de_data1;
-logic [31:0] de_data2;
-logic [31:0] mw_data1;
+logic [31:0] dx_pc;
+logic [31:0] dx_inst;
+logic [31:0] dx_imm;
+logic [31:0] dx_data2;
+logic [31:0] dx_data1;
 logic [31:0] raw_data1;
 logic [31:0] raw_data2;
-logic [31:0] de_alu_a;
-logic [31:0] de_alu_b;
-logic [31:0] de_alu_out;
-alu_op_t de_alu_op;
-logic [4:0]  de_rd;
+logic [31:0] dx_alu_a;
+logic [31:0] dx_alu_b;
+logic [31:0] dx_alu_out;
+alu_op_t dx_alu_op;
+logic [4:0]  dx_rd;
 logic branch_taken;
 logic breq_signal;
 logic brlt_signal;
-logic de_a_sel;
-logic de_b_sel;
+logic dx_a_sel;
+logic dx_b_sel;
 
 // --- Memory/Writeback Wires ---
+logic [31:0] mw_data1;
 logic [31:0] mw_pc;
 logic [31:0] mw_inst;
 logic [31:0] mw_alu_out;
@@ -62,47 +58,27 @@ logic        mw_mem_wen;
 logic        mw_reg_wen;
 logic [31:0] mw_imm;
 
-logic fd_uses_idx1, fd_uses_idx2;
-//logic de_is_load;
-logic fd_de_rd_idx1_dependence, fd_de_rd_idx2_dependence;
-logic fd_mw_rd_idx1_dependence, fd_mw_rd_idx2_dependence;
+//logic dx_is_load;
 //logic load_use_hazard;
-logic fd_ex_stall;
-logic [31:0] rf_data1, rf_data2;
-logic [31:0] mw_forward_data;
-logic [4:0] fd_rs1, fd_rs2;
 
 
-logic [31:0] de_pc_reg;
-logic [31:0] fetch_pc;
-logic [31:0] next_pc;
+logic dx_uses_idx1;
+logic dx_uses_idx2;
+logic dx_mw_rd_idx1_dependence;
+logic dx_mw_rd_idx2_dependence;
+
+
+
 
 
 always_comb begin
   if (branch_taken) begin
-    if (de_inst[6:0] == OPC_JALR) begin
-      next_pc = (de_data1 + de_imm) & 32'hffff_fffe; end//matching jalr to skip out on 0th bit bc we want even numbers
+    if (dx_inst[6:0] == OPC_JALR) begin
+      next_pc = (dx_data1 + dx_imm) & 32'hffff_fffe; end//matching jalr to skip out on 0th bit bc we want even numbers
       else begin
-      next_pc = de_pc + de_imm; end //going to where you branched de_pc + immediate
+      next_pc = dx_pc + dx_imm; end //going to where you branched dx_pc + immediate
   end else begin 
-    next_pc = fetch_pc + 32'd4; //continueing the instructions
-  end
-end
-
-always_ff @(posedge clk) begin
-  if (reset) begin
-    fetch_pc <= PC_RESET;
-    de_pc <= PC_RESET;
-  end else if (stall | load_use_hazard) begin  // stall if anything happens
-    fetch_pc <= fetch_pc;
-    de_pc <= de_pc;
-  end else if (branch_taken) begin 
-    fetch_pc  <= next_pc;
-    de_pc <= '0;   // we dont want the inst if we
-  end
-  else begin
-    fetch_pc <= next_pc;
-    de_pc  <= fetch_pc;
+    next_pc = fe_pc + 32'd4; //continueing the instructions
   end
 end
 
@@ -115,8 +91,8 @@ end
     dcache_addr = mw_alu_out; // output, address going into the dmem
     dcache_din = mw_data2; //output, address needed being to write
     dcache_re = (mw_inst[6:0] == OPC_LOAD);//output, you only read memory if you a load!
-    //icache_addr = de_pc; //output, will always be feeding out pc_reg into that
-    icache_addr = fetch_pc;
+    //icache_addr = dx_pc; //output, will always be feeding out pc_reg into that
+    icache_addr = fe_pc;
     icache_re = 1'b1; //always perform read of instruction
     dcache_we = mw_mem_wen ? mw_we_mask : 4'b0000;
     //dx_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
@@ -127,7 +103,6 @@ end
 
   always_comb begin
     mw_we_mask = 4'b0000;
-
     // --- WB SELECTION ---
     //mw_wb_sel
     case (mw_inst[6:0]) //opcode
@@ -199,16 +174,16 @@ end
 
   // === IMMGEN MODULE ===
   IMMGEN immgen_modul (
-      .inst(de_inst),
-      .de_imm(de_imm)
+      .inst(dx_inst),
+      .fd_imm(dx_imm)
     );
   // === IMMGEN MODULE end ===
 
 
   // ===  REGISTER MODULE ===
   RegFile register_file (
-    .read_idx1(de_inst[19:15]), //input data 1
-    .read_idx2(de_inst[24:20]), //input data 2
+    .read_idx1(dx_inst[19:15]), //input data 1
+    .read_idx2(dx_inst[24:20]), //input data 2
     .write_data(mw_wb_data), //write data from MW
     .write_idx(mw_inst[11:7]), //this is the return addr from MW
     .reg_wen(mw_reg_wen), //write or not
@@ -222,71 +197,76 @@ end
 
   // ===  ALU MODULE ===
   ALUdec alu_decoder (
-    .opcode(de_inst[6:0]),
-    .funct(de_inst[14:12]),
-    .add_rshift_type(de_inst[30]), //intput
-    .a_sel(de_a_sel),
-    .b_sel(de_b_sel),
-    .ALUop(de_alu_op) //output
+    .opcode(dx_inst[6:0]),
+    .funct(dx_inst[14:12]),
+    .add_rshift_type(dx_inst[30]), //intput
+    .a_sel(dx_a_sel),
+    .b_sel(dx_b_sel),
+    .ALUop(dx_alu_op) //output
   );
 
   ALU alu (
-    .A(de_alu_a), //input
-    .B(de_alu_b), //input
-    .ALUop(de_alu_op), //input
-    .Out(de_alu_out) //output
+    .A(dx_alu_a), //input
+    .B(dx_alu_b), //input
+    .ALUop(dx_alu_op), //input
+    .Out(dx_alu_out) //output
   );
 
   // --- ALU MUXES ---
   always_comb begin
-     de_alu_a = (de_a_sel == 1'b1) ? de_pc : de_data1;
-     de_alu_b = (de_b_sel == 1'b1) ? de_imm : de_data2;
+     dx_alu_a = (dx_a_sel == 1'b1) ? dx_pc : dx_data1;
+     dx_alu_b = (dx_b_sel == 1'b1) ? dx_imm : dx_data2;
 
   // ===  ALU MODULE end ===
 
   // === BRANCH TAKEN LOGIC === 
-     breq_signal = de_data1 == de_data2; 
+     breq_signal = dx_data1 == dx_data2; 
     //unsigned == 1, signed = 0, comes from middle bit of func3
-     brlt_signal = (de_inst[12]) ? ($unsigned(de_data1) < $unsigned(de_data2)) :
-                                  ($signed(de_data1) < $signed(de_data2));
+     brlt_signal = (dx_inst[12]) ? ($unsigned(dx_data1) < $unsigned(dx_data2)) :
+                                  ($signed(dx_data1) < $signed(dx_data2));
 
      branch_taken =
-      ((de_inst[6:0] == OPC_JAL) | (de_inst[6:0] == OPC_JALR) |
-      ((de_inst[6:0] == OPC_BRANCH) && 
-      ((de_inst[14:12] == FNC_BEQ && breq_signal)  |
-      (de_inst[14:12] == FNC_BNE  && ~breq_signal) |
-      (de_inst[14:12] == FNC_BLT  && brlt_signal)  |
-      (de_inst[14:12] == FNC_BGE  && ~brlt_signal) |
-      (de_inst[14:12] == FNC_BLTU && brlt_signal)  |
-      (de_inst[14:12] == FNC_BGEU && ~brlt_signal))));
+      ((dx_inst[6:0] == OPC_JAL) | (dx_inst[6:0] == OPC_JALR) |
+      ((dx_inst[6:0] == OPC_BRANCH) && 
+      ((dx_inst[14:12] == FNC_BEQ && breq_signal)  |
+      (dx_inst[14:12] == FNC_BNE  && ~breq_signal) |
+      (dx_inst[14:12] == FNC_BLT  && brlt_signal)  |
+      (dx_inst[14:12] == FNC_BGE  && ~brlt_signal) |
+      (dx_inst[14:12] == FNC_BLTU && brlt_signal)  |
+      (dx_inst[14:12] == FNC_BGEU && ~brlt_signal))));
   end
   // === BRANCH LOGIC end ===
 
    // ===  PIPELINE REGISTER WALLS ===
-   // --- Fetch / Decode_Execute Pipeline registers ---
+   // --- Fetch / Decodx_Execute Pipeline registers ---
+
+
+
 always_ff @(posedge clk) begin
+  // --- Fetch PC & Fetch / Instruction Execute Pipeline registers---
      if (reset) begin
-          //reset out
-          de_pc <= '0;
-          de_inst <= '0; //TODO: ADD the actual Nop Instruction 
- 
+          //want the fetch pc to be RESET
+          fe_pc <= PC_RESET;
+          dx_pc <= PC_RESET;
+          dx_inst <= 32'h00000013;
         end 
         else if (branch_taken) begin
-              //de_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
+              //dx_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst
+            fe_pc <= next_pc;
             dx_pc <= '0;
             dx_inst <= 32'h00000013;
-            //I BELIEVE 
         end 
-        else if (stall) begin //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
-          de_pc <= de_pc;
-          de_inst <= de_inst;
+        else if (stall) begin 
+          fe_pc <= fe_pc; //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
+          dx_pc <= dx_pc;
+          dx_inst <= dx_inst;
         end
         else begin
-          de_pc <= fd_pc; 
-          de_inst <= fd_inst;
+          fe_pc <= next_pc;
+          dx_pc <= fe_pc; 
+          dx_inst <= icache_dout;
         end
 end 
-
 // --- Execute / Memory Writeback Pipeline registers ---
 always_ff @(posedge clk) begin
      if (reset) begin
@@ -306,12 +286,12 @@ always_ff @(posedge clk) begin
           mw_imm <= mw_imm;
         end
         else begin
-          mw_pc <= de_pc;
-          mw_alu_out <= de_alu_out;
-          mw_data1 <= de_data1;
-          mw_data2 <= de_data2;
-          mw_inst  <= de_inst;
-          mw_imm <= de_imm;
+          mw_pc <= dx_pc;
+          mw_alu_out <= dx_alu_out;
+          mw_data1 <= dx_data1;
+          mw_data2 <= dx_data2;
+          mw_inst  <= dx_inst;
+          mw_imm <= dx_imm;
         end
 end 
 
@@ -322,38 +302,38 @@ end
 
 // --Check if the instruction uses idx1 or idx2. -- 
 always_comb begin
-  de_uses_idx1 = 1'b0;
-  de_uses_idx2 = 1'b0;
+  dx_uses_idx1 = 1'b0;
+  dx_uses_idx2 = 1'b0;
 
-  de_is_load = (de_inst[6:0] == OPC_LOAD);
+ // dx_is_load = (dx_inst[6:0] == OPC_LOAD);
 
-  unique case (de_inst[6:0])
+  unique case (dx_inst[6:0])
     OPC_ARI_RTYPE: begin
-      de_uses_idx1 = 1'b1;
-      de_uses_idx2 = 1'b1;
+      dx_uses_idx1 = 1'b1;
+      dx_uses_idx2 = 1'b1;
 
     end
-    OPC_ARI_ITYPE: de_uses_idx1 = 1'b1;
-    OPC_LOAD: begin de_uses_idx1 = 1'b1;
+    OPC_ARI_ITYPE: dx_uses_idx1 = 1'b1;
+    OPC_LOAD: begin dx_uses_idx1 = 1'b1;
     end
     OPC_STORE: begin 
-      de_uses_idx1 = 1'b1;
-      de_uses_idx2 = 1'b1;
+      dx_uses_idx1 = 1'b1;
+      dx_uses_idx2 = 1'b1;
     end
     OPC_BRANCH: begin 
-      de_uses_idx1 = 1'b1;
-      de_uses_idx2 = 1'b1;
+      dx_uses_idx1 = 1'b1;
+      dx_uses_idx2 = 1'b1;
     end 
 
-    OPC_JALR: de_uses_idx1 = 1'b1;
-    OPC_LUI: de_uses_idx1 = 1'b0;
-    OPC_AUIPC: de_uses_idx1 = 1'b0;
-    OPC_JAL: de_uses_idx1 = 1'b0;
-    OPC_CSR: de_uses_idx1 = 1'b1;
+    OPC_JALR: dx_uses_idx1 = 1'b1;
+    OPC_LUI: dx_uses_idx1 = 1'b0;
+    OPC_AUIPC: dx_uses_idx1 = 1'b0;
+    OPC_JAL: dx_uses_idx1 = 1'b0;
+    OPC_CSR: dx_uses_idx1 = 1'b1;
 
     default: begin
-    de_uses_idx1 = 1'b0;
-    de_uses_idx2 = 1'b0;
+    dx_uses_idx1 = 1'b0;
+    dx_uses_idx2 = 1'b0;
     end
   endcase
 end
@@ -363,23 +343,23 @@ end
     // - raw hazard detection-
     //the idx1 or idx2 of a new instruction depends on the destination data of the older instruction.
     //These flags are useful for resolving the load use hazards
-    de_mw_rd_idx1_dependence = (mw_inst[11:7] != 0) && ((de_inst[19:15] == mw_inst[11:7]) && de_uses_idx1);
-    de_mw_rd_idx2_dependence = (mw_inst[11:7] != 0) && (((de_inst[24:20] == mw_inst[11:7]) && de_uses_idx2));
+    dx_mw_rd_idx1_dependence = (mw_inst[11:7] != 0) && ((dx_inst[19:15] == mw_inst[11:7]) && dx_uses_idx1);
+    dx_mw_rd_idx2_dependence = (mw_inst[11:7] != 0) && (((dx_inst[24:20] == mw_inst[11:7]) && dx_uses_idx2));
 
     end 
   //-- Forwarding logic --
   always_comb begin
-    // de_data1 forwarding
-    if (de_uses_idx1 && de_mw_rd_idx1_dependence)
-      de_data1 = mw_wb_data;
+    // dx_data1 forwarding
+    if (dx_uses_idx1 && dx_mw_rd_idx1_dependence)
+      dx_data1 = mw_wb_data;
     else
-      de_data1 = raw_data1;
+      dx_data1 = raw_data1;
 
-    // de_data2 forwarding
-    if (de_uses_idx2 && de_mw_idx2_dependence)
-      de_data2 = mw_wb_data;
+    // dx_data2 forwarding
+    if (dx_uses_idx2 && dx_mw_rd_idx2_dependence)
+      dx_data2 = mw_wb_data;
     else
-      de_data2 = raw_data2;
+      dx_data2 = raw_data2;
 
 
   end
