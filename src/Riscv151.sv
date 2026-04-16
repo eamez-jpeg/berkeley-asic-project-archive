@@ -63,10 +63,10 @@ logic        mw_reg_wen;
 logic [31:0] mw_imm;
 
 logic fd_uses_idx1, fd_uses_idx2;
-logic de_is_load;
+//logic de_is_load;
 logic fd_de_rd_idx1_dependence, fd_de_rd_idx2_dependence;
 logic fd_mw_rd_idx1_dependence, fd_mw_rd_idx2_dependence;
-logic load_use_hazard;
+//logic load_use_hazard;
 logic fd_ex_stall;
 logic [31:0] rf_data1, rf_data2;
 logic [31:0] mw_forward_data;
@@ -92,13 +92,13 @@ end
 always_ff @(posedge clk) begin
   if (reset) begin
     fetch_pc <= PC_RESET;
-    de_pc_reg <= PC_RESET;
+    de_pc <= PC_RESET;
   end else if (stall | load_use_hazard) begin  // stall if anything happens
     fetch_pc <= fetch_pc;
-    de_pc_reg <= de_pc_reg;
+    de_pc <= de_pc;
   end else if (branch_taken) begin
     fetch_pc  <= next_pc;
-    de_pc_reg <= '0;   // we dont want the inst if we
+    de_pc <= '0;   // we dont want the inst if we
   end
   else begin
     fetch_pc <= next_pc;
@@ -263,30 +263,21 @@ end
   // === BRANCH LOGIC end ===
 
    // ===  PIPELINE REGISTER WALLS ===
-   // --- Fetch Decode / Execute Pipeline registers ---
+   // --- Fetch / Decode_Execute Pipeline registers ---
 always_ff @(posedge clk) begin
      if (reset) begin
           //reset out
           de_pc <= '0;
-          de_data1 <= '0;
-          de_data2 <= '0;
-          de_imm <= '0;
-          de_inst <= '0;
+          de_inst <= '0; //TODO: ADD the actual Nop Instruction 
  
         end 
         else if (stall) begin //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
           de_pc <= de_pc;
-          de_data1 <= de_data1;
-          de_data2 <= de_data2;
-          de_imm <= de_imm;
           de_inst <= de_inst;
         end
         else begin
-          de_pc <= de_pc_reg; //to be on time with the instructions, keep pc leveled for auipc / jals/ branches
-          de_data1 <= de_data1;
-          de_data2 <= de_data2;
-          de_imm <= de_imm;
-          de_inst <= de_inst;
+          de_pc <= fd_pc; 
+          de_inst <= fd_inst;
         end
 end 
 
@@ -325,38 +316,38 @@ end
 
 // --Check if the instruction uses idx1 or idx2. -- 
 always_comb begin
-  fd_uses_idx1 = 1'b0;
-  fd_uses_idx2 = 1'b0;
+  de_uses_idx1 = 1'b0;
+  de_uses_idx2 = 1'b0;
 
-  de_is_load = (de_inst[6:0] == OPC_LOAD);
+  //de_is_load = (de_inst[6:0] == OPC_LOAD);
 
   unique case (de_inst[6:0])
     OPC_ARI_RTYPE: begin
-      fd_uses_idx1 = 1'b1;
-      fd_uses_idx2 = 1'b1;
+      de_uses_idx1 = 1'b1;
+      de_uses_idx2 = 1'b1;
 
     end
-    OPC_ARI_ITYPE: fd_uses_idx1 = 1'b1;
-    OPC_LOAD: begin fd_uses_idx1 = 1'b1;
+    OPC_ARI_ITYPE: de_uses_idx1 = 1'b1;
+    OPC_LOAD: begin de_uses_idx1 = 1'b1;
     end
     OPC_STORE: begin 
-      fd_uses_idx1 = 1'b1;
-      fd_uses_idx2 = 1'b1;
+      de_uses_idx1 = 1'b1;
+      de_uses_idx2 = 1'b1;
     end
     OPC_BRANCH: begin 
-    fd_uses_idx1 = 1'b1;
-    fd_uses_idx2 = 1'b1;
+      de_uses_idx1 = 1'b1;
+      de_uses_idx2 = 1'b1;
     end 
 
-    OPC_JALR: fd_uses_idx1 = 1'b1;
-    OPC_LUI: fd_uses_idx1 = 1'b0;
-    OPC_AUIPC: fd_uses_idx1 = 1'b0;
-    OPC_JAL: fd_uses_idx1 = 1'b0;
-    OPC_CSR: fd_uses_idx1 = 1'b1;
+    OPC_JALR: de_uses_idx1 = 1'b1;
+    OPC_LUI: de_uses_idx1 = 1'b0;
+    OPC_AUIPC: de_uses_idx1 = 1'b0;
+    OPC_JAL: de_uses_idx1 = 1'b0;
+    OPC_CSR: de_uses_idx1 = 1'b1;
 
     default: begin
-    fd_uses_idx1 = 1'b0;
-    fd_uses_idx2 = 1'b0;
+    de_uses_idx1 = 1'b0;
+    de_uses_idx2 = 1'b0;
     end
   endcase
 end
@@ -365,90 +356,31 @@ end
   always_comb begin
     // - raw hazard detection-
     //the idx1 or idx2 of a new instruction depends on the destination data of the older instruction.
-    //This assign statement sets the flag, to further narrow down what to forward, we will need 
-    fd_de_rd_idx1_dependence = (de_inst[11:7] != 0) && ((de_inst[19:15] == de_inst[11:7]) && fd_uses_idx1);
-    fd_de_rd_idx2_dependence = (de_inst[11:7] != 0) && (((de_inst[24:20] == de_inst[11:7]) && fd_uses_idx2));
-
     //These flags are useful for resolving the load use hazards
-    fd_mw_rd_idx1_dependence = (mw_inst[11:7] != 0) && ((de_inst[19:15] == mw_inst[11:7]) && fd_uses_idx1);
-    fd_mw_rd_idx2_dependence = (mw_inst[11:7] != 0) && (((de_inst[24:20] == mw_inst[11:7]) && fd_uses_idx2));
+    de_mw_rd_idx1_dependence = (mw_inst[11:7] != 0) && ((de_inst[19:15] == mw_inst[11:7]) && de_uses_idx1);
+    de_mw_rd_idx2_dependence = (mw_inst[11:7] != 0) && (((de_inst[24:20] == mw_inst[11:7]) && de_uses_idx2));
 
-    // - Load Use Hazard -
-    // In the case of a load use hazard, we would want to freeze the FD stage, while allowing the load instruction currently in the execute stage to propagate through the pipeline. The value is then computed after memory access in MEM_WB. 
-    load_use_hazard = de_is_load && (fd_de_rd_idx1_dependence || fd_de_rd_idx2_dependence); 
     end 
-    // //******************replacement
-    // load_use_hazard = (de_inst[11:7] != 0) && de_is_load && (fd_de_rd_idx1_dependence || fd_de_rd_idx2_dependence); 
-    //  end
-    //     //******************replacement
   //-- Forwarding logic --
   always_comb begin
     // de_data1 forwarding
-    if (fd_uses_idx1 && fd_de_rd_idx1_dependence && !de_is_load)
-      de_data1 = de_alu_out;
-    else if (fd_uses_idx1 && fd_mw_rd_idx1_dependence)
+    if (de_uses_idx1 && de_mw_rd_idx1_dependence)
       de_data1 = mw_wb_data;
     else
       de_data1 = raw_data1;
 
     // de_data2 forwarding
-    if (fd_uses_idx2 && fd_de_rd_idx2_dependence && !de_is_load)
-      de_data2 = de_alu_out;
-    else if (fd_uses_idx2 && fd_mw_rd_idx2_dependence)
+    if (de_uses_idx2 && de_mw_idx2_dependence)
       de_data2 = mw_wb_data;
     else
       de_data2 = raw_data2;
+
+
   end
-    //     //******************replacement
-    // always_comb begin
-    //   // - Simple FD/EXE Dependence Forwarding - 
-    //   if ((fd_uses_idx1 && fd_de_rd_idx1_dependence) && !(fd_uses_idx2 && fd_de_rd_idx2_dependence)) begin 
-    //   
-    //     de_data1 = de_alu_out;
-    //     //stall = 1;
-    //   end else if (!(fd_uses_idx1 && fd_de_rd_idx1_dependence) && (fd_uses_idx2 && fd_de_rd_idx2_dependence)) begin
-    //     //EXE: addi x1 x2 2
-    //     //FD: add x3 x4 x1
-    //     de_data2 = de_alu_out; 
-    //     //stall = 1;
-    //   end else if ((fd_uses_idx1 && fd_de_rd_idx1_dependence) && (fd_uses_idx2 && fd_de_rd_idx2_dependence)) begin  
-    //     //EXE: addi x1 x2 2
-    //     //FD: add x3 x1 x14
-    //     de_data1 = de_alu_out; 
-    //     de_data2 = de_alu_out; 
-    //     //stall = 1;
 
-    //     // - Load Use Raw hazard forwarding  -
-    //     //***Our FD/EX register pipeline walls already internally checks for a load_use_hazard to insert a no op. 
-    //     //These must stall at least one cycle. We can then check dependencies between FD and MW now.  
-    // end else if (de_is_load && (fd_uses_idx1 && fd_mw_rd_idx1_dependence) && !(fd_uses_idx2 &&  fd_mw_rd_idx2_dependence)) begin //replaced fd_ex_mw_idx2_dependence w/ fd_mw_rd_idx2_dependence
-    //     //EXE: ld x1 0(x5)
-    //     //FD: add x3 x4 x1
-    //     de_data1 = mw_mem_out;
-    //     //stall = 1;
-    // end else if (ex_is_load && !(fd_uses_idx1 && fd_mw_rd_idx1_dependence) && (fd_uses_idx2 && fd_mw_rd_idx2_dependence)) begin //replaced fd_ex_mw_idx2_dependence w/ fd_mw_rd_idx2_dependence
-    //     //EXE: ld x1 0(x5)
-    //     //FD: add x3 x4 x1
-    //     de_data2 = mw_mem_out;
-    //     //stall = 1;
-    // end
-    // else if (ex_is_load && (fd_uses_idx1 && fd_mw_rd_idx1_dependence) && (fd_uses_idx2 && fd_mw_rd_idx2_dependence)) begin //replaced fd_ex_mw_idx2_dependence w/ fd_mw_rd_idx2_dependence
-    //     //EXE: ld x1 0(x5)
-    //     //FD: add x3 x1 x1
-    //     de_data1 = mw_mem_out;
-    //     de_data2 = mw_mem_out;
-    //     //stall = 1; 
-    // end
-    // else begin
-    //   de_data1 = raw_data1; //According to emma yayyy
-    //   de_data2 = raw_data2; 
-    // end 
-
-    // end
-    //   //******************replacement
     //=== Data Hazard Detection and FORWARDING end === 
 
-    // ===CSR Logic===
+    // === CSR Logic ===
   always_comb begin
     csr = '0;
     if ((mw_inst[6:0] == OPC_CSR) && (mw_inst[31:20] == CSR_TOHOST)) begin
