@@ -96,13 +96,13 @@ always_ff @(posedge clk) begin
   end else if (stall | load_use_hazard) begin  // stall if anything happens
     fetch_pc <= fetch_pc;
     de_pc <= de_pc;
-  end else if (branch_taken) begin
+  end else if (branch_taken) begin 
     fetch_pc  <= next_pc;
     de_pc <= '0;   // we dont want the inst if we
   end
   else begin
     fetch_pc <= next_pc;
-    de_pc_reg  <= fetch_pc;
+    de_pc  <= fetch_pc;
   end
 end
 
@@ -119,7 +119,7 @@ end
     icache_addr = fetch_pc;
     icache_re = 1'b1; //always perform read of instruction
     dcache_we = mw_mem_wen ? mw_we_mask : 4'b0000;
-    de_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst
+    //dx_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
   end
   // === DMEM/IMEM LOGIC end ===
   // === WRITE BACK CONTROL ===
@@ -271,6 +271,12 @@ always_ff @(posedge clk) begin
           de_inst <= '0; //TODO: ADD the actual Nop Instruction 
  
         end 
+        else if (branch_taken) begin
+              //de_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
+            dx_pc <= '0;
+            dx_inst <= 32'h00000013;
+            //I BELIEVE 
+        end 
         else if (stall) begin //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
           de_pc <= de_pc;
           de_inst <= de_inst;
@@ -319,7 +325,7 @@ always_comb begin
   de_uses_idx1 = 1'b0;
   de_uses_idx2 = 1'b0;
 
-  //de_is_load = (de_inst[6:0] == OPC_LOAD);
+  de_is_load = (de_inst[6:0] == OPC_LOAD);
 
   unique case (de_inst[6:0])
     OPC_ARI_RTYPE: begin
