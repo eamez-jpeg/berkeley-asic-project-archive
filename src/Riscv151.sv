@@ -49,7 +49,6 @@ logic [31:0] mw_data1;
 logic [31:0] mw_pc;
 logic [31:0] mw_inst;
 logic [31:0] mw_alu_out;
-logic [31:0] mw_data2;
 logic [31:0] mw_mem_out;
 logic [31:0] mw_ld_out;
 logic [31:0] mw_wb_data;
@@ -60,7 +59,7 @@ logic        mw_reg_wen;
 logic [31:0] mw_imm;
 
 //logic dx_is_load;
-logic load_use_hazard;
+//logic load_use_hazard;
 
 
 logic dx_uses_idx1;
@@ -89,8 +88,8 @@ end
 
   always_comb begin
     mw_mem_out = dcache_dout; //input 
-    dcache_addr = mw_alu_out; // output, address going into the dmem
-    dcache_din = mw_data2; //output, address needed being to write
+    dcache_addr = dx_alu_out; // output, address going into the dmem
+    dcache_din = dx_data2; //output, address needed being to write
     dcache_re = (mw_inst[6:0] == OPC_LOAD);//output, you only read memory if you a load!
     //icache_addr = dx_pc; //output, will always be feeding out pc_reg into that
     icache_addr = fe_pc;
@@ -268,11 +267,11 @@ always_ff @(posedge clk) begin
           fe_pc <= next_pc; 
           dx_pc <= '0;
         end 
-        else if (load_use_hazard) begin
-          fe_pc <= fe_pc;
-          pc <= pc;
-          dx_pc <= pc;
-        end
+        // else if (load_use_hazard) begin
+        //   fe_pc <= fe_pc;
+        //   pc <= pc;
+        //   dx_pc <= pc;
+        // end
         else begin
           pc <= fe_pc;
           fe_pc <= next_pc;
@@ -287,7 +286,6 @@ always_ff @(posedge clk) begin
           mw_pc <= '0;
           mw_alu_out <= '0;
           mw_data1 <= '0;
-          mw_data2 <= '0;
           mw_inst  <= 32'h00000013;
           mw_imm <= '0;
         end 
@@ -295,7 +293,6 @@ always_ff @(posedge clk) begin
           mw_pc <= mw_pc;
           mw_alu_out <= mw_alu_out;
           mw_data1 <= mw_data1;
-          mw_data2 <= mw_data2;
           mw_inst  <= mw_inst;
           mw_imm <= mw_imm;
         end
@@ -303,7 +300,6 @@ always_ff @(posedge clk) begin
           mw_pc <= dx_pc;
           mw_alu_out <= dx_alu_out;
           mw_data1 <= dx_data1;
-          mw_data2 <= dx_data2;
           mw_inst  <= dx_inst;
           mw_imm <= dx_imm;
         end
@@ -360,8 +356,8 @@ end
     dx_mw_rd_idx1_dependence = (mw_inst[11:7] != 0) && ((dx_inst[19:15] == mw_inst[11:7]) && dx_uses_idx1);
     dx_mw_rd_idx2_dependence = (mw_inst[11:7] != 0) && (((dx_inst[24:20] == mw_inst[11:7]) && dx_uses_idx2));
 
-    load_use_hazard = (mw_inst[6:0] == OPC_LOAD) && 
-                  ((dx_mw_rd_idx1_dependence || dx_mw_rd_idx2_dependence));
+ //   load_use_hazard = (mw_inst[6:0] == OPC_LOAD) && 
+ //                 ((dx_mw_rd_idx1_dependence || dx_mw_rd_idx2_dependence));
 
     end 
   //-- Forwarding logic --
