@@ -23,6 +23,7 @@ module Riscv151 (
 
 // --- Fetch Wires --- 
 logic [31:0] fe_pc;
+logic [31:0] pc;
 logic [31:0] next_pc;
 //--- Execute Wires --- 
 logic [31:0] dx_pc;
@@ -59,7 +60,7 @@ logic        mw_reg_wen;
 logic [31:0] mw_imm;
 
 //logic dx_is_load;
-//logic load_use_hazard;
+logic load_use_hazard;
 
 
 logic dx_uses_idx1;
@@ -76,7 +77,7 @@ always_comb begin
     if (dx_inst[6:0] == OPC_JALR) begin
       next_pc = (dx_data1 + dx_imm) & 32'hffff_fffe; end//matching jalr to skip out on 0th bit bc we want even numbers
       else begin
-      next_pc = dx_pc + dx_imm; end //going to where you branched dx_pc + immediate
+      next_pc = dx_alu_out; end //going to where you branched dx_pc + immediate
   end else begin 
     next_pc = fe_pc + 32'd4; //continueing the instructions
   end
@@ -95,7 +96,7 @@ end
     icache_addr = fe_pc;
     icache_re = 1'b1; //always perform read of instruction
     dcache_we = mw_mem_wen ? mw_we_mask : 4'b0000;
-    //dx_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
+    dx_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
   end
   // === DMEM/IMEM LOGIC end ===
   // === WRITE BACK CONTROL ===
@@ -239,7 +240,13 @@ end
 
    // ===  PIPELINE REGISTER WALLS ===
    // --- Fetch / Decodx_Execute Pipeline registers ---
-
+always_ff @(posedge clk) begin
+  if (!reset) begin
+    $display("FE=%h DXpc=%h DXinst=%h MWpc=%h MWinst=%h x3=%h x7=%h d1=%h d2=%h alu=%h bt=%b next=%h",
+      fe_pc, dx_pc, dx_inst, mw_pc, mw_inst,
+      raw_data1, raw_data2, dx_data1, dx_data2, dx_alu_out, branch_taken, next_pc);
+  end
+end
 
 
 always_ff @(posedge clk) begin
@@ -247,24 +254,30 @@ always_ff @(posedge clk) begin
      if (reset) begin
           //want the fetch pc to be RESET
           fe_pc <= PC_RESET;
-          dx_pc <= PC_RESET;
-          dx_inst <= 32'h00000013;
-        end 
-        else if (branch_taken) begin
-              //dx_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst
-            fe_pc <= next_pc;
-            dx_pc <= '0;
-            dx_inst <= 32'h00000013;
+          pc <= PC_RESET;
+          dx_pc <= '0;
         end 
         else if (stall) begin 
           fe_pc <= fe_pc; //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
+          pc <= pc;
           dx_pc <= dx_pc;
-          dx_inst <= dx_inst;
+        end
+        else if (branch_taken) begin
+              //dx_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst
+          pc <= fe_pc; 
+          fe_pc <= next_pc; 
+          dx_pc <= '0;
+        end 
+        else if (load_use_hazard) begin
+          fe_pc <= fe_pc;
+          pc <= pc;
+          dx_pc <= pc;
         end
         else begin
+          pc <= fe_pc;
           fe_pc <= next_pc;
-          dx_pc <= fe_pc; 
-          dx_inst <= icache_dout;
+          dx_pc <= pc; 
+        
         end
 end 
 // --- Execute / Memory Writeback Pipeline registers ---
@@ -275,7 +288,8 @@ always_ff @(posedge clk) begin
           mw_alu_out <= '0;
           mw_data1 <= '0;
           mw_data2 <= '0;
-          mw_inst  <= '0;
+          mw_inst  <= 32'h00000013;
+          mw_imm <= '0;
         end 
         else if (stall) begin //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
           mw_pc <= mw_pc;
@@ -346,6 +360,9 @@ end
     dx_mw_rd_idx1_dependence = (mw_inst[11:7] != 0) && ((dx_inst[19:15] == mw_inst[11:7]) && dx_uses_idx1);
     dx_mw_rd_idx2_dependence = (mw_inst[11:7] != 0) && (((dx_inst[24:20] == mw_inst[11:7]) && dx_uses_idx2));
 
+    load_use_hazard = (mw_inst[6:0] == OPC_LOAD) && 
+                  ((dx_mw_rd_idx1_dependence || dx_mw_rd_idx2_dependence));
+
     end 
   //-- Forwarding logic --
   always_comb begin
@@ -361,8 +378,9 @@ end
     else
       dx_data2 = raw_data2;
 
-
   end
+
+  
 
     //=== Data Hazard Detection and FORWARDING end === 
 
