@@ -23,8 +23,8 @@ module Riscv151 (
 
 // --- Fetch Wires --- 
 logic [31:0] fe_pc;
-logic [31:0] pc;
 logic [31:0] next_pc;
+logic kill;
 //--- Execute Wires --- 
 logic [31:0] dx_pc;
 logic [31:0] dx_inst;
@@ -71,13 +71,13 @@ logic dx_mw_rd_idx2_dependence;
 
 
 
-always_comb begin
-  if (branch_taken) begin
+always_comb begin 
+  if (branch_taken) begin //In the ID/EXE stage
     if (dx_inst[6:0] == OPC_JALR) begin
       next_pc = (dx_data1 + dx_imm) & 32'hffff_fffe; end//matching jalr to skip out on 0th bit bc we want even numbers
       else begin
       next_pc = dx_alu_out; end //going to where you branched dx_pc + immediate
-  end else begin 
+  end else begin
     next_pc = fe_pc + 32'd4; //continueing the instructions
   end
 end
@@ -95,7 +95,7 @@ end
     icache_addr = fe_pc;
     icache_re = 1'b1; //always perform read of instruction
     dcache_we = mw_mem_wen ? mw_we_mask : 4'b0000;
-    dx_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
+    dx_inst = (kill) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
   end
   // === DMEM/IMEM LOGIC end ===
   // === WRITE BACK CONTROL ===
@@ -117,13 +117,35 @@ end
     // --- LOAD TYPE SELECTION ---
     //if we are even a load instructi9on
     // "mw_ld_sel muz"
-    if (mw_inst[6:0] == OPC_LOAD) begin 
+   if (mw_inst[6:0] == OPC_LOAD) begin 
       case (mw_inst[14:12]) //grab the func3
-          FNC_LW : mw_ld_out = mw_mem_out                            ; //lw
-          FNC_LH : mw_ld_out = {{16{mw_mem_out[15]}}, mw_mem_out[15:0]} ; //lh
-          FNC_LB : mw_ld_out = {{24{mw_mem_out[7]}},  mw_mem_out[7:0]}  ; //lb
-          FNC_LHU : mw_ld_out ={16'b0, mw_mem_out[15:0]}            ; //lhu
-          FNC_LBU : mw_ld_out ={24'b0, mw_mem_out[7:0]}             ; //lbu
+          FNC_LW : mw_ld_out = mw_mem_out;  //lw
+          FNC_LH : begin 
+            case(mw_alu_out[1]) //Byte offset from the first two bits
+            1'b0: mw_ld_out = {{16{mw_mem_out[15]}}, mw_mem_out[15:0]} ; //lh
+            1'b1: mw_ld_out = {{16{mw_mem_out[15]}}, mw_mem_out[31:16]} ; //lh 
+            endcase
+          end
+          FNC_LB : begin
+            case(mw_alu_out[1:0]) //Byte offset from the first two bits
+            2'b00: mw_ld_out = {{24{mw_mem_out[7]}},  mw_mem_out[7:0]};//lb bytes 00
+            2'b01: mw_ld_out = {{24{mw_mem_out[7]}},  mw_mem_out[15:8]};//lb bytes 
+            2'b10: mw_ld_out = {{24{mw_mem_out[7]}},  mw_mem_out[23:16]};//lb bytes  
+            2'b11: mw_ld_out = {{24{mw_mem_out[7]}},  mw_mem_out[31:24]};//lb bytes  
+            endcase
+          end
+          FNC_LHU : begin case (mw_alu_out[2:0]) //Byte offset from the first two bits
+            1'b0: mw_ld_out = {16'b0, mw_mem_out[15:0]}            ; //lhu
+            1'b1: mw_ld_out = {16'b0, mw_mem_out[31:16]}            ; //lhu
+          endcase
+          end
+          FNC_LBU : begin case (mw_alu_out[2:0]) //Byte offset from the first two bits
+            2'b00: mw_ld_out ={24'b0, mw_mem_out[7:0]}             ; //lbu
+            2'b01: mw_ld_out ={24'b0, mw_mem_out[15:8]}             ; //lbu
+            2'b10: mw_ld_out = {24'b0, mw_mem_out[23:16]}             ; //lbu
+            2'b11: mw_ld_out = {24'b0, mw_mem_out[31:24]}             ; //lbu
+            endcase
+          end
           default: mw_ld_out = mw_mem_out; 
       endcase
       end 
@@ -131,6 +153,7 @@ end
        else begin
           mw_ld_out = mw_mem_out; 
       end
+
 
     // --- LOAD TYPE SELECTION end ---
 
@@ -220,9 +243,10 @@ end
   // ===  ALU MODULE end ===
 
   // === BRANCH TAKEN LOGIC === 
-     breq_signal = dx_data1 == dx_data2; 
+     breq_signal = (dx_inst[13]) ? ($unsigned(dx_data1) == $unsigned(dx_data2)) :
+                                  ($signed(dx_data1) == $signed(dx_data2));
     //unsigned == 1, signed = 0, comes from middle bit of func3
-     brlt_signal = (dx_inst[12]) ? ($unsigned(dx_data1) < $unsigned(dx_data2)) :
+     brlt_signal = (dx_inst[13]) ? ($unsigned(dx_data1) < $unsigned(dx_data2)) :
                                   ($signed(dx_data1) < $signed(dx_data2));
 
      branch_taken =
@@ -231,55 +255,51 @@ end
       ((dx_inst[14:12] == FNC_BEQ && breq_signal)  |
       (dx_inst[14:12] == FNC_BNE  && ~breq_signal) |
       (dx_inst[14:12] == FNC_BLT  && brlt_signal)  |
-      (dx_inst[14:12] == FNC_BGE  && ~brlt_signal) |
-      (dx_inst[14:12] == FNC_BLTU && brlt_signal)  |
-      (dx_inst[14:12] == FNC_BGEU && ~brlt_signal))));
+      (dx_inst[14:12] == FNC_BGE  && ~brlt_signal | breq_signal) |
+      (dx_inst[14:12] == FNC_BLTU && brlt_signal )  |
+      (dx_inst[14:12] == FNC_BGE  && ~brlt_signal | breq_signal))));
   end
   // === BRANCH LOGIC end ===
 
    // ===  PIPELINE REGISTER WALLS ===
    // --- Fetch / Decodx_Execute Pipeline registers ---
-always_ff @(posedge clk) begin
-  if (!reset) begin
-    $display("FE=%h DXpc=%h DXinst=%h MWpc=%h MWinst=%h x3=%h x7=%h d1=%h d2=%h alu=%h bt=%b next=%h",
-      fe_pc, dx_pc, dx_inst, mw_pc, mw_inst,
-      raw_data1, raw_data2, dx_data1, dx_data2, dx_alu_out, branch_taken, next_pc);
-  end
-end
 
 
 always_ff @(posedge clk) begin
-  // --- Fetch PC & Fetch / Instruction Execute Pipeline registers---
+  // --- Fetch / Decode_Execute Pipeline registers---
      if (reset) begin
           //want the fetch pc to be RESET
           fe_pc <= PC_RESET;
-          pc <= PC_RESET;
-          dx_pc <= '0;
+          //pc <= PC_RESET;
+          dx_pc <= PC_RESET;
+          kill <= '0; 
         end 
         else if (stall) begin 
           fe_pc <= fe_pc; //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
-          pc <= pc;
+          //pc <= pc;
           dx_pc <= dx_pc;
+          kill <= kill; 
+
         end
-        else if (branch_taken) begin
-              //dx_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst
-          pc <= fe_pc; 
-          fe_pc <= next_pc; 
-          dx_pc <= '0;
-        end 
+        // else if (branch_taken) begin
+        //   //dx_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst
+        //   fe_pc <= next_pc; 
+        //   dx_pc <= '0;
+        //   kill <= branch_taken; 
+        //end 
         // else if (load_use_hazard) begin
         //   fe_pc <= fe_pc;
         //   pc <= pc;
         //   dx_pc <= pc;
         // end
         else begin
-          pc <= fe_pc;
           fe_pc <= next_pc;
-          dx_pc <= pc; 
+          dx_pc <= fe_pc; 
+          kill <= branch_taken; 
         
         end
 end 
-// --- Execute / Memory Writeback Pipeline registers ---
+// --- Decode_Execute / Memory Writeback Pipeline registers ---
 always_ff @(posedge clk) begin
      if (reset) begin
           //reset out
@@ -375,8 +395,6 @@ end
       dx_data2 = raw_data2;
 
   end
-
-  
 
     //=== Data Hazard Detection and FORWARDING end === 
 
