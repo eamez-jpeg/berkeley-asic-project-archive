@@ -43,6 +43,8 @@ logic breq_signal;
 logic brlt_signal;
 logic dx_a_sel;
 logic dx_b_sel;
+logic [3:0]  dx_we_mask;
+logic        dx_mem_wen;
 
 // --- Memory/Writeback Wires ---
 logic [31:0] mw_data1;
@@ -54,8 +56,6 @@ logic [31:0] mw_mem_out;
 logic [31:0] mw_ld_out;
 logic [31:0] mw_wb_data;
 logic [4:0]  mw_rd;
-logic [3:0]  mw_we_mask;
-logic        mw_mem_wen;
 logic        mw_reg_wen;
 logic [31:0] mw_imm;
 
@@ -89,25 +89,26 @@ end
 
   always_comb begin
     mw_mem_out = dcache_dout; //input 
-    dcache_addr = mw_alu_out; // output, address going into the dmem
+    dcache_addr = dx_alu_out; // output, address going into the dmem
     //dcache_din = mw_data2; //output, address needed being to write
-    dcache_re = (mw_inst[6:0] == OPC_LOAD);//output, you only read memory if you a load!
+    dcache_re = (dx_inst[6:0] == OPC_LOAD);//output, you only read memory if you a load!
     //icache_addr = dx_pc; //output, will always be feeding out pc_reg into that
     icache_addr = fe_pc;
     icache_re = 1'b1; //always perform read of instruction
-    dcache_we = mw_mem_wen ? mw_we_mask : 4'b0000; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
-    case (mw_inst[14:12])
-      FNC_SB: dcache_din = {4{mw_data2[7:0]}}; //TODO LOOK BACK 
-      FNC_SH: dcache_din = {2{mw_data2[15:0]}};
-      default: dcache_din = mw_data2;
+    dcache_we = dx_mem_wen ? dx_we_mask : 4'b0000; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
+    case (dx_inst[14:12])
+      FNC_SB: dcache_din = {4{dx_data2[7:0]}}; //TODO LOOK BACK 
+      FNC_SH: dcache_din = {2{dx_data2[15:0]}};
+      default: dcache_din = dx_data2;
     endcase
   end
 
   // === DMEM/IMEM LOGIC end ===
   // === WRITE BACK CONTROL ===
   always_comb begin
+    dx_we_mask = 4'b0000;
+    dx_mem_wen = 1'b0;
     dx_inst = (kill) == 1'b1 ? 32'h00000013 : icache_dout;
-    mw_we_mask = 4'b0000;
     // --- WB SELECTION ---
     //mw_wb_sel
     case (mw_inst[6:0]) //opcode
@@ -164,47 +165,60 @@ end
 
     // -- REG/MEM WRITE ENABLE ---
     //only write to the register if you are these instructions
-    case (mw_inst[6:0])//opcode
+    case (dx_inst[6:0])//opcode
       OPC_ARI_RTYPE, OPC_ARI_ITYPE, OPC_JAL, OPC_JALR, OPC_LOAD, OPC_AUIPC, OPC_LUI: begin  
-        if (mw_inst[11:7] == 1'b0) begin //rd
-            mw_reg_wen = 1'b0;
-            mw_mem_wen = 1'b0;
+        if (dx_inst[11:7] == 1'b0) begin //rd
+            dx_mem_wen = 1'b0;
         end else begin 
-            mw_reg_wen = 1'b1;
-            mw_mem_wen = 1'b0;
+            dx_mem_wen = 1'b0;
         end //return register (rd)
       end 
       OPC_STORE: begin
-        mw_reg_wen = 1'b0;
-        mw_mem_wen = 1'b1;
+        dx_mem_wen = 1'b1;
         //mem_we_mask
-        case (mw_inst[14:12])
+        case (dx_inst[14:12])
             FNC_SB: begin 
-              case(mw_alu_out[1:0]) 
-                2'b00: mw_we_mask = 4'b0001;
-                2'b01: mw_we_mask = 4'b0010;
-                2'b10: mw_we_mask = 4'b0100;
-                2'b11: mw_we_mask = 4'b1000;
+              case(dx_alu_out[1:0]) 
+                2'b00: dx_we_mask = 4'b0001;
+                2'b01: dx_we_mask = 4'b0010;
+                2'b10: dx_we_mask = 4'b0100;
+                2'b11: dx_we_mask = 4'b1000;
               endcase
             end
             FNC_SH: begin
-              case(mw_alu_out[1])
-                1'b0: mw_we_mask = 4'b0011;
-                1'b1: mw_we_mask = 4'b1100;
+              case(dx_alu_out[1])
+                1'b0: dx_we_mask = 4'b0011;
+                1'b1: dx_we_mask = 4'b1100;
               endcase
             end 
             FNC_SW:  begin 
-              mw_we_mask = 4'b1111; 
+              dx_we_mask = 4'b1111; 
             end 
-            default: mw_we_mask = 4'b0000;
+            default: dx_we_mask = 4'b0000;
           endcase
+      end
+      default: begin
+        dx_mem_wen = 1'b0; end
+    endcase
+
+
+   case (mw_inst[6:0])//opcode
+      OPC_ARI_RTYPE, OPC_ARI_ITYPE, OPC_JAL, OPC_JALR, OPC_LOAD, OPC_AUIPC, OPC_LUI: begin  
+        if (mw_inst[11:7] == '0) begin //rd
+            mw_reg_wen = '0;
+        end else begin 
+            mw_reg_wen = '1;
+        end //return register (rd)
+      end 
+      OPC_STORE: begin
+        mw_reg_wen = '0;
+        //mem_we_mask
       end 
       default: begin
-        mw_reg_wen = 1'b0;
-        mw_mem_wen = 1'b0; end
-    endcase
-  end 
-  
+        mw_reg_wen = '0;
+        end
+    endcase 
+    end 
   // -- REG WRITE ENABLE end---
   // === WRITE BACK CONTROL end ===
   // Implement your core here, then delete this comment
@@ -390,8 +404,8 @@ end
     // - raw hazard detection-
     //the idx1 or idx2 of a new instruction depends on the destination data of the older instruction.
     //These flags are useful for resolving the load use hazards
-    dx_mw_rd_idx1_dependence = (mw_inst[11:7] != 0) && ((dx_inst[19:15] == mw_inst[11:7]) && dx_uses_idx1);
-    dx_mw_rd_idx2_dependence = (mw_inst[11:7] != 0) && (((dx_inst[24:20] == mw_inst[11:7]) && dx_uses_idx2));
+    dx_mw_rd_idx1_dependence = mw_reg_wen && (mw_inst[11:7] != 5'd0) && ((dx_inst[19:15] == mw_inst[11:7]) && dx_uses_idx1);
+    dx_mw_rd_idx2_dependence = mw_reg_wen && (mw_inst[11:7] != 5'd0) && (((dx_inst[24:20] == mw_inst[11:7]) && dx_uses_idx2));
 
  //   load_use_hazard = (mw_inst[6:0] == OPC_LOAD) && 
  //                 ((dx_mw_rd_idx1_dependence || dx_mw_rd_idx2_dependence));
