@@ -46,6 +46,7 @@ logic dx_b_sel;
 
 // --- Memory/Writeback Wires ---
 logic [31:0] mw_data1;
+logic [31:0] mw_data2;
 logic [31:0] mw_pc;
 logic [31:0] mw_inst;
 logic [31:0] mw_alu_out;
@@ -88,20 +89,24 @@ end
 
   always_comb begin
     mw_mem_out = dcache_dout; //input 
-    dcache_addr = dx_alu_out; // output, address going into the dmem
-    dcache_din = dx_data2; //output, address needed being to write
+    dcache_addr = mw_alu_out; // output, address going into the dmem
+    //dcache_din = mw_data2; //output, address needed being to write
     dcache_re = (mw_inst[6:0] == OPC_LOAD);//output, you only read memory if you a load!
     //icache_addr = dx_pc; //output, will always be feeding out pc_reg into that
     icache_addr = fe_pc;
     icache_re = 1'b1; //always perform read of instruction
-    dcache_we = mw_mem_wen ? mw_we_mask : 4'b0000;
-    dx_inst = (kill) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
+    dcache_we = mw_mem_wen ? mw_we_mask : 4'b0000; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
+    case (mw_inst[14:12])
+      FNC_SB: dcache_din = {4{mw_data2[7:0]}}; //TODO LOOK BACK 
+      FNC_SH: dcache_din = {2{mw_data2[15:0]}};
+      default: dcache_din = mw_data2;
+    endcase
   end
+
   // === DMEM/IMEM LOGIC end ===
   // === WRITE BACK CONTROL ===
-
-
   always_comb begin
+    dx_inst = (kill) == 1'b1 ? 32'h00000013 : icache_dout;
     mw_we_mask = 4'b0000;
     // --- WB SELECTION ---
     //mw_wb_sel
@@ -123,23 +128,23 @@ end
           FNC_LH : begin 
             case(mw_alu_out[1]) //Byte offset from the first two bits
             1'b0: mw_ld_out = {{16{mw_mem_out[15]}}, mw_mem_out[15:0]} ; //lh
-            1'b1: mw_ld_out = {{16{mw_mem_out[15]}}, mw_mem_out[31:16]} ; //lh 
+            1'b1: mw_ld_out = {{16{mw_mem_out[31]}}, mw_mem_out[31:16]} ; //lh 
             endcase
           end
           FNC_LB : begin
             case(mw_alu_out[1:0]) //Byte offset from the first two bits
             2'b00: mw_ld_out = {{24{mw_mem_out[7]}},  mw_mem_out[7:0]};//lb bytes 00
-            2'b01: mw_ld_out = {{24{mw_mem_out[7]}},  mw_mem_out[15:8]};//lb bytes 
-            2'b10: mw_ld_out = {{24{mw_mem_out[7]}},  mw_mem_out[23:16]};//lb bytes  
-            2'b11: mw_ld_out = {{24{mw_mem_out[7]}},  mw_mem_out[31:24]};//lb bytes  
+            2'b01: mw_ld_out = {{24{mw_mem_out[15]}},  mw_mem_out[15:8]};//lb bytes 
+            2'b10: mw_ld_out = {{24{mw_mem_out[23]}},  mw_mem_out[23:16]};//lb bytes  
+            2'b11: mw_ld_out = {{24{mw_mem_out[31]}},  mw_mem_out[31:24]};//lb bytes  
             endcase
           end
-          FNC_LHU : begin case (mw_alu_out[2:0]) //Byte offset from the first two bits
+          FNC_LHU : begin case (mw_alu_out[1]) //Byte offset from the first two bits
             1'b0: mw_ld_out = {16'b0, mw_mem_out[15:0]}            ; //lhu
             1'b1: mw_ld_out = {16'b0, mw_mem_out[31:16]}            ; //lhu
           endcase
           end
-          FNC_LBU : begin case (mw_alu_out[2:0]) //Byte offset from the first two bits
+          FNC_LBU : begin case (mw_alu_out[1:0]) //Byte offset from the first two bits
             2'b00: mw_ld_out ={24'b0, mw_mem_out[7:0]}             ; //lbu
             2'b01: mw_ld_out ={24'b0, mw_mem_out[15:8]}             ; //lbu
             2'b10: mw_ld_out = {24'b0, mw_mem_out[23:16]}             ; //lbu
@@ -161,35 +166,45 @@ end
     //only write to the register if you are these instructions
     case (mw_inst[6:0])//opcode
       OPC_ARI_RTYPE, OPC_ARI_ITYPE, OPC_JAL, OPC_JALR, OPC_LOAD, OPC_AUIPC, OPC_LUI: begin  
-        if (mw_inst[11:7] == '0) begin //rd
-            mw_reg_wen = '0;
-            mw_mem_wen = '0;
+        if (mw_inst[11:7] == 1'b0) begin //rd
+            mw_reg_wen = 1'b0;
+            mw_mem_wen = 1'b0;
         end else begin 
-            mw_reg_wen = '1;
-            mw_mem_wen = '0;
+            mw_reg_wen = 1'b1;
+            mw_mem_wen = 1'b0;
         end //return register (rd)
       end 
       OPC_STORE: begin
-        mw_reg_wen = '0;
-        mw_mem_wen = '1;
+        mw_reg_wen = 1'b0;
+        mw_mem_wen = 1'b1;
         //mem_we_mask
         case (mw_inst[14:12])
             FNC_SB: begin 
-              mw_we_mask = 4'b0001;
+              case(mw_alu_out[1:0]) 
+                2'b00: mw_we_mask = 4'b0001;
+                2'b01: mw_we_mask = 4'b0010;
+                2'b10: mw_we_mask = 4'b0100;
+                2'b11: mw_we_mask = 4'b1000;
+              endcase
             end
             FNC_SH: begin
-              mw_we_mask = 4'b0011;
+              case(mw_alu_out[1])
+                1'b0: mw_we_mask = 4'b0011;
+                1'b1: mw_we_mask = 4'b1100;
+              endcase
             end 
             FNC_SW:  begin 
               mw_we_mask = 4'b1111; 
             end 
+            default: mw_we_mask = 4'b0000;
           endcase
       end 
       default: begin
-        mw_reg_wen = '0;
-        mw_mem_wen = '0; end
+        mw_reg_wen = 1'b0;
+        mw_mem_wen = 1'b0; end
     endcase
   end 
+  
   // -- REG WRITE ENABLE end---
   // === WRITE BACK CONTROL end ===
   // Implement your core here, then delete this comment
@@ -243,8 +258,7 @@ end
   // ===  ALU MODULE end ===
 
   // === BRANCH TAKEN LOGIC === 
-     breq_signal = (dx_inst[13]) ? ($unsigned(dx_data1) == $unsigned(dx_data2)) :
-                                  ($signed(dx_data1) == $signed(dx_data2));
+     breq_signal = dx_data1 == dx_data2;
     //unsigned == 1, signed = 0, comes from middle bit of func3
      brlt_signal = (dx_inst[13]) ? ($unsigned(dx_data1) < $unsigned(dx_data2)) :
                                   ($signed(dx_data1) < $signed(dx_data2));
@@ -252,12 +266,12 @@ end
      branch_taken =
       ((dx_inst[6:0] == OPC_JAL) | (dx_inst[6:0] == OPC_JALR) |
       ((dx_inst[6:0] == OPC_BRANCH) && 
-      ((dx_inst[14:12] == FNC_BEQ && breq_signal)  |
+      ((dx_inst[14:12] == FNC_BLTU && brlt_signal ) |
+      (dx_inst[14:12] == FNC_BGEU  && ~brlt_signal) |
+      (dx_inst[14:12] == FNC_BEQ && breq_signal)  |
       (dx_inst[14:12] == FNC_BNE  && ~breq_signal) |
       (dx_inst[14:12] == FNC_BLT  && brlt_signal)  |
-      (dx_inst[14:12] == FNC_BGE  && ~brlt_signal | breq_signal) |
-      (dx_inst[14:12] == FNC_BLTU && brlt_signal )  |
-      (dx_inst[14:12] == FNC_BGE  && ~brlt_signal | breq_signal))));
+      (dx_inst[14:12] == FNC_BGE  && ~brlt_signal))));
   end
   // === BRANCH LOGIC end ===
 
@@ -272,7 +286,7 @@ always_ff @(posedge clk) begin
           fe_pc <= PC_RESET;
           //pc <= PC_RESET;
           dx_pc <= PC_RESET;
-          kill <= '0; 
+          kill <= 1'b0; 
         end 
         else if (stall) begin 
           fe_pc <= fe_pc; //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
@@ -284,7 +298,7 @@ always_ff @(posedge clk) begin
         // else if (branch_taken) begin
         //   //dx_inst = (branch_taken) == 1'b1 ? 32'h00000013 : icache_dout; //hazards mux, addi x0 x0 0 or inst
         //   fe_pc <= next_pc; 
-        //   dx_pc <= '0;
+        //   dx_pc <= 1'b0;
         //   kill <= branch_taken; 
         //end 
         // else if (load_use_hazard) begin
@@ -303,16 +317,18 @@ end
 always_ff @(posedge clk) begin
      if (reset) begin
           //reset out
-          mw_pc <= '0;
-          mw_alu_out <= '0;
-          mw_data1 <= '0;
+          mw_pc <= 1'b0;
+          mw_alu_out <= 1'b0;
+          mw_data1 <= 1'b0;
+          mw_data2 <= 1'b0;
           mw_inst  <= 32'h00000013;
-          mw_imm <= '0;
+          mw_imm <= 1'b0;
         end 
         else if (stall) begin //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
           mw_pc <= mw_pc;
           mw_alu_out <= mw_alu_out;
           mw_data1 <= mw_data1;
+          mw_data2 <= mw_data2;
           mw_inst  <= mw_inst;
           mw_imm <= mw_imm;
         end
@@ -320,6 +336,7 @@ always_ff @(posedge clk) begin
           mw_pc <= dx_pc;
           mw_alu_out <= dx_alu_out;
           mw_data1 <= dx_data1;
+          mw_data2 <= dx_data2;
           mw_inst  <= dx_inst;
           mw_imm <= dx_imm;
         end
@@ -400,7 +417,7 @@ end
 
     // === CSR Logic ===
   always_comb begin
-    csr = '0;
+    csr = 1'b0;
     if ((mw_inst[6:0] == OPC_CSR) && (mw_inst[31:20] == CSR_TOHOST)) begin
       case (mw_inst[14:12]) //funct3
         FNC_RW: begin
@@ -409,7 +426,7 @@ end
         FNC_RWI: begin
           csr = {27'b0, mw_inst[19:15]}; //need to extend value
         end
-        default: csr = '0;
+        default: csr = 1'b0;
       endcase
     end
   end
