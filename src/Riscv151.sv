@@ -45,7 +45,6 @@ logic dx_a_sel;
 logic dx_b_sel;
 logic [3:0]  dx_we_mask;
 logic dx_mem_wen;
-logic dx_mem_re;
 
 // --- Memory/Writeback Wires ---
 logic [31:0] mw_data1;
