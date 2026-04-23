@@ -44,7 +44,8 @@ logic brlt_signal;
 logic dx_a_sel;
 logic dx_b_sel;
 logic [3:0]  dx_we_mask;
-logic        dx_mem_wen;
+logic dx_mem_wen;
+logic dx_mem_re;
 
 // --- Memory/Writeback Wires ---
 logic [31:0] mw_data1;
@@ -88,10 +89,9 @@ end
 
 
   always_comb begin
-    mw_mem_out = dcache_dout; //input 
     dcache_addr = dx_alu_out; // output, address going into the dmem
     //dcache_din = mw_data2; //output, address needed being to write
-    dcache_re = (dx_inst[6:0] == OPC_LOAD);//output, you only read memory if you a load!
+    dcache_re = dx_mem_re;//output, you only read memory if you a load!
     //icache_addr = dx_pc; //output, will always be feeding out pc_reg into that
     icache_addr = fe_pc;
     icache_re = 1'b1; //always perform read of instruction
@@ -103,15 +103,12 @@ end
     endcase
   end
 
-  // === DMEM/IMEM LOGIC end ===
-  // === WRITE BACK CONTROL ===
-  always_comb begin
-    dx_we_mask = 4'b0000;
-    dx_mem_wen = 1'b0;
-    dx_inst = (kill) == 1'b1 ? 32'h00000013 : icache_dout;
-    // --- WB SELECTION ---
-    //mw_wb_sel
-    case (mw_inst[6:0]) //opcode
+always_comb begin
+  mw_mem_out = dcache_dout;
+end 
+
+always_comb begin
+      case (mw_inst[6:0]) //opcode
       OPC_ARI_ITYPE, OPC_ARI_RTYPE, OPC_AUIPC, OPC_LUI: mw_wb_data = mw_alu_out;
       OPC_LOAD: mw_wb_data = mw_ld_out;
       OPC_JAL, OPC_JALR: mw_wb_data = mw_pc + 32'd4;
@@ -119,6 +116,20 @@ end
       default: mw_wb_data = 32'b0;
     endcase
     // --- WB SELECTION end ---
+end
+
+  // === DMEM/IMEM LOGIC end ===
+  // === WRITE BACK CONTROL ===
+  always_comb begin
+    dx_we_mask = 4'b0000;
+    dx_mem_wen = 1'b0;
+    dx_mem_re = 1'b0;
+    dx_inst = (kill) == 1'b1 ? 32'h00000013 : icache_dout;
+    // --- WB SELECTION ---
+    //mw_wb_sel
+    OPC_LOAD: begin
+      dx_mem_re = 1'b1;
+    end
 
     // --- LOAD TYPE SELECTION ---
     //if we are even a load instructi9on
@@ -444,6 +455,22 @@ end
       endcase
     end
   end
+
+always_ff @(posedge clk) begin
+  if (!reset) begin
+    if (dx_inst[6:0] == OPC_LOAD || dx_inst[6:0] == OPC_STORE) begin
+      $display("DX pc=%h inst=%h addr=%h re=%b we=%b din=%h d1=%h d2=%h imm=%h",
+        dx_pc, dx_inst, dx_alu_out,
+        (dx_inst[6:0] == OPC_LOAD), dx_we_mask, dcache_din,
+        dx_data1, dx_data2, dx_imm);
+    end
+
+    if (mw_inst[6:0] == OPC_LOAD || mw_inst[6:0] == OPC_STORE) begin
+      $display("MW pc=%h inst=%h addr=%h mem=%h ld_out=%h wb=%h",
+        mw_pc, mw_inst, mw_alu_out, mw_mem_out, mw_ld_out, mw_wb_data);
+    end
+  end
+end
 
 endmodule
 
