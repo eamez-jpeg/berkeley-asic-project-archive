@@ -331,12 +331,12 @@ end
 always_ff @(posedge clk) begin
      if (reset) begin
           //reset out
-          mw_pc <= 1'b0;
-          mw_alu_out <= 1'b0;
-          mw_data1 <= 1'b0;
-          mw_data2 <= 1'b0;
+          mw_pc <= 32'b0;
+          mw_alu_out <= 32'b0;
+          mw_data1 <= 32'b0;
+          mw_data2 <= 32'b0;
           mw_inst  <= 32'h00000013;
-          mw_imm <= 1'b0;
+          mw_imm <= 32'b0;
         end 
         else if (stall) begin //For example, during a data hazard, we will want the contents of the stage begin decoded to stay the same while the contents the older instruction to finish writing back. 
           mw_pc <= mw_pc;
