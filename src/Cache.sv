@@ -9,7 +9,7 @@ module cache #(
 ) (
   input  logic                         clk,
   input  logic                         reset,
-
+ 
   input  logic                         cpu_req_valid,
   output logic                         cpu_req_ready,
   input  logic [WORD_ADDR_BITS-1:0]    cpu_req_addr,
@@ -32,6 +32,153 @@ module cache #(
   input  logic [MEM_DATA_BITS-1:0]     mem_resp_data
 );
 
-  // Implement your cache here, then delete this comment
 
+  //SRAM Interface
+  logic ce;
+  logic rstb;
+  logic we;
+  logic [3:0] wmask;
+  logic [ADDR_WIDTH: 0] addr; 
+  logic [WIDTH-1:0] din; 
+  logic [WIDTH-1:0] dout;
+
+  // Implement your cache here, then delete this comment
+  typedef enum logic [2:0] {
+    IDLE = 3'b000; 
+    READ_CACHE = 3'b001; 
+    READ_MEM = 3'b010; 
+    WRITE_CACHE = 3'b011; 
+    WRITE_MEM = 3'b100; 
+    WRITE_VALUE = 3'b101; 
+    REPLACEMENT = 3'b110; 
+  } state_t 
+
+  state_t, next_state;
+  
+
+  
+  //SRAM Interface
+  sram22_256x32m4w8 data_sram0 (
+  .clk  (clk),
+  .rstb (rstb),
+  .ce   (ce),
+  .we   (we),
+  .wmask(wmask),
+  .addr (addr),
+  .din  (din),
+  .dout (dout)
+);
+
+sram22_256x32m4w8 data_sram1 (
+  .clk  (clk),
+  .rstb (rstb),
+  .ce   (ce),
+  .we   (we),
+  .wmask(wmask),
+  .addr (addr),
+  .din  (din),
+  .dout (dout)
+);
+
+sram22_256x32m4w8 data_sram2 (
+  .clk  (clk),
+  .rstb (rstb),
+  .ce   (ce),
+  .we   (we),
+  .wmask(wmask),
+  .addr (addr),
+  .din  (din),
+  .dout (dout)
+);
+
+sram22_256x32m4w8 data_sram3 (
+  .clk  (clk),
+  .rstb (rstb),
+  .ce   (ce),
+  .we   (we),
+  .wmask(wmask),
+  .addr (addr),
+  .din  (din),
+  .dout (dout)
+);
+
+always_ff @(posedge clk) begin
+  state <= next_state;
+  //STUFF THAT TRANSITIONS
+
+
+end
+
+always_comb begin
+
+
+  unique case (state)
+  IDLE: begin
+        //Change stuff
+
+
+        if ()
+          next_state = ;
+      end
+
+      READ_CACHE: begin
+        //Change stuff
+
+
+        if ()
+          next_state = ;
+      end
+
+      READ_MEM: begin
+        //Change stuff
+
+
+        if ()
+          next_state = ;
+      end
+
+      WRITE_CACHE: begin
+        //Change stuff
+
+
+        if ()
+          next_state = ;
+      end
+
+      WRITE_VALUE: begin
+        //Change stuff
+
+
+        if ()
+          next_state = ;
+      end
+
+      WRITE_MEM: begin
+        //Change stuff
+
+
+        if ()
+          next_state = ;
+      end
+
+      REPLACEMENT: begin
+        //Change stuff
+
+
+        if ()
+          next_state = ;
+      end
+      default: begin
+        //Change stuff
+
+
+        if ()
+          next_state = ;
+      end
+
+    endcase
+  end
+
+//ASSIGN STATEMENTs
+ 
 endmodule
