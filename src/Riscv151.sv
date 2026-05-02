@@ -163,8 +163,7 @@ end
        else begin
           mw_ld_out = mw_mem_out; 
       end
-
-
+      
     // --- LOAD TYPE SELECTION end ---
 
     // -- REG/MEM WRITE ENABLE ---
@@ -204,9 +203,12 @@ end
       default: begin
         dx_mem_wen = 1'b0; end
     endcase
+    //ASSERTION: write enable mask should have the appropriate number of ones based on if it is a SW, SH, SB
 
 
-   case (mw_inst[6:0])//opcode
+
+
+   case (mw_inst[6:0]) //opcode
       OPC_ARI_RTYPE, OPC_ARI_ITYPE, OPC_JAL, OPC_JALR, OPC_LOAD, OPC_AUIPC, OPC_LUI: begin  
         if (mw_inst[11:7] == '0) begin //rd
             mw_reg_wen = '0;
@@ -227,6 +229,12 @@ end
   // === WRITE BACK CONTROL end ===
   // Implement your core here, then delete this comment
 
+  valid_save_mask_SB: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_STORE) && (dx_inst[14:12] == FNC_SB)) || $countones(dx_we_mask) == 1) else $error ("Write Mask should have 1 amount of ones.", dx_we_mask);
+  valid_save_mask_SH: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_STORE) && (dx_inst[14:12] == FNC_SH)) || $countones(dx_we_mask) == 2) else $error ("Write Mask should have 2 amount of ones.", dx_we_mask);
+  valid_save_mask_SW: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_STORE) && (dx_inst[14:12] == FNC_SW)) || $countones(dx_we_mask) == 4) else $error ("Write Mask should have 4 amount of ones.", dx_we_mask);
+
+  valid_save_mask_LB: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_LOAD) && (dx_inst[14:12] == FNC_LB)) || (mw_ld_out[31:8] == 24'h000000 || mw_ld_out[31:8] == 24'hFFFFFF)) else $error ("Top 24 bits are not all 0 or 1");
+  valid_save_mask_LH: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_LOAD) && (dx_inst[14:12] == FNC_LH)) || (mw_ld_out[31:16] == 16'h0000 || mw_ld_out[31:16] == 16'hFFFF)) else $error ("Top 16 bits are not all 0 or 1");
 
   // === IMMGEN MODULE ===
   IMMGEN immgen_modul (
@@ -331,6 +339,12 @@ always_ff @(posedge clk) begin
         
         end
 end 
+
+//ASSERTION: reset should make PC counter PC_RESET VALUE
+pc_reset: assert property (@(posedge clk) reset |=> (fe_pc == PC_RESET))
+ else $error("reset does not force fe_pc = PC_RESET");
+
+
 // --- Decode_Execute / Memory Writeback Pipeline registers ---
 always_ff @(posedge clk) begin
      if (reset) begin
