@@ -93,7 +93,7 @@ module cache #(
   .ce   (ce),
   .we   (sram0_we),
   .wmask(wmask),
-  .addr (addr),
+  .addr (sram_addr),
   .din  (sram0_din),
   .dout (sram0_dout)
 );
@@ -104,7 +104,7 @@ sram22_256x32m4w8 data_sram1 (
   .ce   (ce),
   .we   (sram1_we),
   .wmask(wmask),
-  .addr (addr),
+  .addr (sram_addr),
   .din  (sram1_din),
   .dout (sram1_dout)
 );
@@ -115,7 +115,7 @@ sram22_256x32m4w8 data_sram2 (
   .ce   (ce),
   .we   (sram2_we),
   .wmask(wmask),
-  .addr (addr),
+  .addr (sram_addr),
   .din  (sram2_din),
   .dout (sram2_dout)
 );
@@ -126,7 +126,7 @@ sram22_256x32m4w8 data_sram3 (
   .ce   (ce),
   .we   (sram3_we),
   .wmask(wmask),
-  .addr (addr),
+  .addr (sram_addr),
   .din  (sram3_din),
   .dout (sram3_dout)
 );
@@ -208,7 +208,8 @@ end
 always_comb begin
   //Initialize 
   next_state = state;
-  stall_counter = 'b0;
+  next_stall_counter = stall_counter;
+  
 
   unique case (state)
   IDLE: begin
@@ -252,18 +253,62 @@ always_comb begin
 
   READ_MEM: begin
         //Change stuff
-
-
-        if ()
-          next_state = ;
+        //send out address
+        //if request is ready (mem_req_ready)
+        //cycle counter += 1; 
+        //addr = mem_resp_data;
+        //next_state = write_cache;
+        //else cycleback
+        //next_state = READ_ADDR;
+        //IF YOU LOOK AT EXTMEMMODEL.SV WE CAN SEE THAT THE DEPTH IS 2M X 16 BYTES, IT TAKES 4 BITS TO CHOOSE BTWN 16 BYTES,
+        //TAKE OUT THE 4 BC IT TAKES 4 BITS TO CHOOSE BTWN 16 BYTES AND WE DONT CARE ABOUT THAT IN MEMORY
+        // WE DONT CARE CAUSE WHEN WE ARE CALLING A SPECIFIC LINE LIKE WE ARE CALLING THE ENTIRE LINE :) 
+        //REMEMBER IN RISC 151 WE WERE USING MASKS JUST WRITE ITS 2M BY 16 BYTES THATS LITERALLY WHAT YOU HAVE TO DO
+        //WRITTING A WHOLE PARAGRAPH OF DOCUMENTATION IS BAD TOO "LOOK AT OUR ARGUMENTS IN THE COMMENTS"- EDGAR AMEZCUA
+        // that makes sense.
+        mem_req_valid = 1'b1;
+        mem_req_rw = 1'b0;
+        mem_req_addr = {tag_reg, index_reg, 2'b00} + stall_counter;
+        if (mem_req_rdy) begin
+          next_state = WRITE_CACHE;
+        end else begin
+          next_state = READ_MEM;
+        end
       end
 
-  WRITE_CACHE: begin
-        //Change stuff
-
-
-        if ()
-          next_state = ;
+      
+      WRITE_CACHE: begin
+        //Change stuff 
+        //(mem_resp_valid)
+        //Write the 128 bits
+        //SRAM0 = data[31:0]
+        //SRAM1 = data[63:32]
+        //SRAM2 = data[95:63]
+        //SRAM3 = data[127:96]
+        //plus counters
+        //if cyclecount < 4, go back to read addr
+        //else, update meta data! go to idle
+        if (mem_resp_val) begin
+          sram_we = 1'b1;
+          wmask = 4'b1111;
+          sram_addr = {index_reg, stall_counter};
+          sram0_din = mem_resp_data[31:0];
+          sram1_din = mem_resp_data[63:32];
+          sram2_din = mem_resp_data[95:64];
+          sram3_din = mem_resp_data[127:96];
+          if (stall_counter < 3) begin
+            next_stall_counter =  stall_counter + 1'd1;
+            next_state = READ_MEM;
+          end else begin
+            stall_counter = 0;
+            metadata_addr = index_reg;
+            metadata_din = {{11{1'b0}},{1'b1, tag_reg}};
+            next_state = IDLE;
+        end 
+        end else begin
+          next_state = WRITE_CACHE;
+        end
+       
       end
 
   WRITE_VALUE: begin
