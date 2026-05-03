@@ -32,88 +32,194 @@ module cache #(
   input  logic [MEM_DATA_BITS-1:0]     mem_resp_data
 );
 
-
+//===Instantiations===
   //SRAM Interface
+  //TODO Name them correctly
   logic ce;
   logic rstb;
   logic we;
-  logic [3:0] wmask;
-  logic [ADDR_WIDTH: 0] addr; 
-  logic [WIDTH-1:0] din; 
-  logic [WIDTH-1:0] dout;
+  logic [3:0] wmask; //TODO: Figure out if the wmask is shared between all of the SRAM 
+  logic [ADDR_WIDTH: 0] sram_addr; //The same address will be broadcasted to all SRAM. 
+  //The SRAMS will have different inputs to load in 4 words at a time
+  logic [WIDTH-1:0] sram0_din; 
+  logic [WIDTH-1:0] sram1_din; 
+  logic [WIDTH-1:0] sram2_din; 
+  logic [WIDTH-1:0] sram3_din; 
+  logic [WIDTH-1:0] metadata_din; 
+  logic [WIDTH-1:0] sram0_dout; 
+  logic [WIDTH-1:0] sram1_dout; 
+  logic [WIDTH-1:0] sram2_dout; 
+  logic [WIDTH-1:0] sram3_dout; 
+  logic [WIDTH-1:0] metadata_dout;
 
-  // Implement your cache here, then delete this comment
+  //FSM Inter-State Variables
+  logic [3:0] stall_counter; // Or beat?
+  logic [WORD_ADDR_BITS-1:0] req_addr_reg; 
+  logic [CPU_WIDTH-1:0] req_data_reg;
+  logic [3:0] req_write_reg; 
+
+  logic [19:0] tag_reg; 
+  logic [5:0] index_reg; 
+  logic [7:0] sram_addr_reg; 
+  logic block_valid; 
+  logic [19:0] block_tag; 
+
+  //Decision Flags 
+  logic hit; 
+  logic is_read; 
+  logic is_write; 
+  logic [1:0] stall_counter; //TODO. IDK how large the counter should be yet. 
+
+  //Handshake Protocol Flags
+  logic cpu_req_fire, mem_fire; 
+
   typedef enum logic [2:0] {
     IDLE = 3'b000; 
-    READ_CACHE = 3'b001; 
-    READ_MEM = 3'b010; 
-    WRITE_CACHE = 3'b011; 
-    WRITE_MEM = 3'b100; 
-    WRITE_VALUE = 3'b101; 
-    REPLACEMENT = 3'b110; 
+    LOOKUP = 3'b001;
+    READ_CACHE = 3'b010; 
+    READ_MEM = 3'b011; 
+    WRITE_CACHE = 3'b100; 
+    WRITE_MEM = 3'b101; 
+    WRITE_VALUE = 3'b110; 
+    REPLACEMENT = 3'b111; 
   } state_t 
 
   state_t, next_state;
   
-
-  
-  //SRAM Interface
+  //=== SRAM Interface ===
   sram22_256x32m4w8 data_sram0 (
   .clk  (clk),
   .rstb (rstb),
   .ce   (ce),
-  .we   (we),
+  .we   (sram_we),
   .wmask(wmask),
   .addr (addr),
-  .din  (din),
-  .dout (dout)
+  .din  (sram0_din),
+  .dout (sram0_dout)
 );
 
 sram22_256x32m4w8 data_sram1 (
   .clk  (clk),
   .rstb (rstb),
   .ce   (ce),
-  .we   (we),
+  .we   (sram_we),
   .wmask(wmask),
   .addr (addr),
-  .din  (din),
-  .dout (dout)
+  .din  (sram1_din),
+  .dout (sram1_dout)
 );
 
 sram22_256x32m4w8 data_sram2 (
   .clk  (clk),
   .rstb (rstb),
   .ce   (ce),
-  .we   (we),
+  .we   (sram_we),
   .wmask(wmask),
   .addr (addr),
-  .din  (din),
-  .dout (dout)
+  .din  (sram2_din),
+  .dout (sram2_dout)
 );
 
 sram22_256x32m4w8 data_sram3 (
   .clk  (clk),
   .rstb (rstb),
   .ce   (ce),
-  .we   (we),
+  .we   (sram_we),
   .wmask(wmask),
   .addr (addr),
-  .din  (din),
-  .dout (dout)
+  .din  (sram3_din),
+  .dout (sram3_dout)
 );
 
-always_ff @(posedge clk) begin
-  state <= next_state;
-  //STUFF THAT TRANSITIONS
+sram22_64x32m4w8 metadata_sram (
+  .clk  (clk),
+  .rstb (rstb),
+  .ce   (ce),
+  .we   (sram_we),
+  .wmask(wmask),
+  .addr (addr),
+  .din  (metadata_din),
+  .dout (metadata_dout)
+);
 
+//=== Sequential State Register Transfer Block ===
+always_ff @(posedge clk) begin
+  if (reset) begin
+    state <= IDLE;
+    req_addr_reg  <= '0;
+    req_data_reg  <= '0;
+    req_write_reg <= '0;
+  end else begin
+    if (cpu_req_fire) begin
+    //Transfer data from cpu to cache internal registers. 
+    req_addr_reg <= cpu_req_addr;
+    req_data_reg <= cpu_req_data;
+    req_write_reg <= cpu_req_write;
+    end
+  end 
+
+  state <= next_state;
 
 end
 
+//===Combinational Decoding and Datapath logic Block ===
 always_comb begin
+  
+  // Handshake Flags
+  cpu_req_fire = cpu_req_valid && cpu_req_ready; 
+  mem_req_fire = mem_req_valid && mem_req_ready;
+  
+  tag_reg = req_addr_reg[29:10]; 
+  index_reg = req_addr_reg[9:4]; //Tells us which cache block we want
+  sram_addr_reg = {req_addr_reg[9:4], req_addr_reg[1:0]} // Top bits are the Index to choose the cache block we care about, bottom two bits are lsb of offset to choose the word lane. 
+  //Data Read from metadata_SRAM
+  block_valid = metadata_dout[20];
+  block_tag = metadata_dout[19:0]; //Tag that we read from metadata_sram 
 
+  //Decision Flags 
+  hit = stored_valid && (stored_tag == req_tag);
+  is_read = req_write_reg == 4'b0000;
+  is_write = req_write_reg != 4'b0000;
+  stall_counter = 'b0;
+
+end 
+
+//=== Combinational FSM Block ===
+always_comb begin
+  //Initialize 
+  next_state = state;
+  stall_counter = 'b0;
 
   unique case (state)
   IDLE: begin
+    //accept CPU request and send index to SRAM for reading.
+    //We will need a lookup state in order to actually read 
+
+
+    //Logic for the ready signals
+    cpu_req_ready = 1'b1; //Ready for something.
+
+    //---Next States---
+    if (cpu_req_fire) begin
+    // latch request
+    // start SRAM read
+      next_state = LOOKUP;
+    end
+      end
+
+
+  LOOKUP: begin
+
+      end 
+      
+  READ_CACHE: begin
+
+        //---Next States---
+        if (cpu_req_fire)
+          next_state = ;
+      end
+
+  READ_MEM: begin
         //Change stuff
 
 
@@ -121,7 +227,7 @@ always_comb begin
           next_state = ;
       end
 
-      READ_CACHE: begin
+  WRITE_CACHE: begin
         //Change stuff
 
 
@@ -129,7 +235,7 @@ always_comb begin
           next_state = ;
       end
 
-      READ_MEM: begin
+  WRITE_VALUE: begin
         //Change stuff
 
 
@@ -137,7 +243,7 @@ always_comb begin
           next_state = ;
       end
 
-      WRITE_CACHE: begin
+  WRITE_MEM: begin
         //Change stuff
 
 
@@ -145,23 +251,7 @@ always_comb begin
           next_state = ;
       end
 
-      WRITE_VALUE: begin
-        //Change stuff
-
-
-        if ()
-          next_state = ;
-      end
-
-      WRITE_MEM: begin
-        //Change stuff
-
-
-        if ()
-          next_state = ;
-      end
-
-      REPLACEMENT: begin
+  REPLACEMENT: begin
         //Change stuff
 
 
