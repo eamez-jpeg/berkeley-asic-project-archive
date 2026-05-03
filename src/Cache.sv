@@ -62,10 +62,10 @@ module cache #(
   .clk  (clk),
   .rstb (rstb),
   .ce   (ce),
-  .we   (we),
+  .we   (sram_we),
   .wmask(wmask),
   .addr (addr),
-  .din  (din),
+  .din  (sram0_din),
   .dout (dout)
 );
 
@@ -73,10 +73,10 @@ sram22_256x32m4w8 data_sram1 (
   .clk  (clk),
   .rstb (rstb),
   .ce   (ce),
-  .we   (we),
+  .we   (sram_we),
   .wmask(wmask),
   .addr (addr),
-  .din  (din),
+  .din  (sram1_din),
   .dout (dout)
 );
 
@@ -84,10 +84,10 @@ sram22_256x32m4w8 data_sram2 (
   .clk  (clk),
   .rstb (rstb),
   .ce   (ce),
-  .we   (we),
+  .we   (sram_we),
   .wmask(wmask),
   .addr (addr),
-  .din  (din),
+  .din  (sram2_din),
   .dout (dout)
 );
 
@@ -95,10 +95,10 @@ sram22_256x32m4w8 data_sram3 (
   .clk  (clk),
   .rstb (rstb),
   .ce   (ce),
-  .we   (we),
+  .we   (sram_we),
   .wmask(wmask),
   .addr (addr),
-  .din  (din),
+  .din  (sram2_din),
   .dout (dout)
 );
 
@@ -117,7 +117,7 @@ always_comb begin
         //Change stuff
 
 
-        if ()
+        if (                                                              )
           next_state = ;
       end
 
@@ -129,20 +129,52 @@ always_comb begin
           next_state = ;
       end
 
-      READ_MEM: begin
+      READ_ADDR: begin
         //Change stuff
-
-
-        if ()
-          next_state = ;
+        //send out address
+        //if request is ready (mem_req_ready)
+        //cycle counter += 1; 
+        //addr = mem_resp_data;
+        //next_state = write_cache;
+        //else cycleback
+        //next_state = READ_ADDR;
+        mem_req_valid = 1'b1;
+        mem_req_addr = (cpu_req_addr >> 4) + cyclecount;
+        if (!mem_req_rdy) begin
+          next_state = READ_ADDR;
+        end else (mem_req_rdy) begin
+          next_state = WRITE_CACHE;
+        end
       end
 
+      
       WRITE_CACHE: begin
-        //Change stuff
-
-
-        if ()
-          next_state = ;
+        //Change stuff 
+        //(mem_resp_valid)
+        //Write the 128 bits
+        //SRAM0 = data[31:0]
+        //SRAM1 = data[63:32]
+        //SRAM2 = data[95:63]
+        //SRAM3 = data[127:96]
+        //plus counters
+        //if cyclecount < 4, go back to read addr
+        //else, update meta data! go to idle
+        if (mem_resp_val) begin
+          sram_we = 1'b1;
+          sram0_din = mem_resp_data[31:0];
+          sram1_din = mem_resp_data[63:32];
+          sram2_din = mem_resp_data[95:64];
+          sram3_din = mem_resp_data[127:96];
+          if (cyclecount < 4) begin
+            cyclecount += 1'b1;
+            next_state = READ_ADDR;
+          end
+          
+        end
+        else begin
+          beat = 0;
+          next_state = WRITE_CACHE;
+        end 
       end
 
       WRITE_VALUE: begin
