@@ -91,8 +91,7 @@ module cache #(
   .clk  (clk),
   .rstb (rstb),
   .ce   (ce),
-  .we   (sram_we),
-  .we   (sram_we),
+  .we   (sram0_we),
   .wmask(wmask),
   .addr (sram_addr),
   .din  (sram0_din),
@@ -103,7 +102,7 @@ sram22_256x32m4w8 data_sram1 (
   .clk  (clk),
   .rstb (rstb),
   .ce   (ce),
-  .we   (sram_we),
+  .we   (sram1_we),
   .wmask(wmask),
   .addr (sram_addr),
   .din  (sram1_din),
@@ -114,7 +113,7 @@ sram22_256x32m4w8 data_sram2 (
   .clk  (clk),
   .rstb (rstb),
   .ce   (ce),
-  .we   (sram_we),
+  .we   (sram2_we),
   .wmask(wmask),
   .addr (sram_addr),
   .din  (sram2_din),
@@ -125,7 +124,7 @@ sram22_256x32m4w8 data_sram3 (
   .clk  (clk),
   .rstb (rstb),
   .ce   (ce),
-  .we   (sram_we),
+  .we   (sram3_we),
   .wmask(wmask),
   .addr (sram_addr),
   .din  (sram3_din),
@@ -138,7 +137,7 @@ sram22_64x32m4w8 metadata_sram (
   .ce   (ce),
   .we   (sram_we),
   .wmask(wmask),
-  .addr (addr),
+  .addr (metadata_addr),
   .din  (metadata_din),
   .dout (metadata_dout)
 );
@@ -169,13 +168,18 @@ always_comb begin
   // Handshake Flags
   cpu_req_fire = cpu_req_valid && cpu_req_ready; 
   mem_req_fire = mem_req_valid && mem_req_ready;
+
   
   tag_reg = req_addr_reg[29:10]; 
   index_reg = req_addr_reg[9:4]; //Tells us which cache block we want
-  sram_addr_reg = {req_addr_reg[9:4], req_addr_reg[1:0]} // Top bits are the Index to choose the cache block we care about, bottom two bits are lsb of offset to choose the word lane. 
-  //Data Read from metadata_SRAM
+  sram_addr_reg = {req_addr_reg[9:4], req_addr_reg[1:0]} // Top bits are the Index to choose the cache block we care about, bottom two bits are lsb of offset to choose the word lane.
+  word_lane_reg = req_addr_reg[1:0]; //The LSB chooses which word lane of the 128 bit segment we want. 
+
+
+  //metadata_SRAM
   block_valid = metadata_dout[20];
   block_tag = metadata_dout[19:0]; //Tag that we read from metadata_sram 
+  metadata_addr = req_addr_reg[9:4]; //Index chooses the cache block 
 
   //Decision Flags 
   hit = stored_valid && (stored_tag == req_tag);
@@ -183,9 +187,24 @@ always_comb begin
   is_write = req_write_reg != 4'b0000;
   stall_counter = 'b0;
 
+  //Write Enable Demux
+  //With our write through scheme, we only want to write 32 bits to a single location in memory
+  // -->sram_addr chooses the SRAM and the cache block.
+  // --> Because a 128 memory segment is distributed between 4 srams, the LSB can tell us which SRAM we care about
+  if (hit && is_write) begin
+    case(word_lane_reg)
+    2'b00: sram0_we = 1; 
+    2'b01: sram1_we = 1;
+    2'b10: sram2_we = 1;
+    2'b11: sram3_we = 1;
+    endcase
+  end
+
+
+
 end 
 
-//=== Combinational FSM Block ===
+//=== Combinational FSM / Controller Block ===
 always_comb begin
   //Initialize 
   next_state = state;
@@ -194,7 +213,7 @@ always_comb begin
 
   unique case (state)
   IDLE: begin
-    //accept CPU request and send index to SRAM for reading.
+    //accept CPU request and send index to SRAM for reading (takes 1 cycle) 
     //We will need a lookup state in order to actually read 
 
 
@@ -205,14 +224,25 @@ always_comb begin
     if (cpu_req_fire) begin
     // latch request
     // start SRAM read
+      sram_we = 1'b0;
+      metadata_addr = cpu_req_addr[9:4]; //
+      sram_addr = {cpu_req_addr[9:4], cpu_req_addr[3:2]}; //Index and MSB of offset to choose the sram. Constructing the current address 
       next_state = LOOKUP;
     end
       end
 
 
-  LOOKUP: begin
+  LOOKUP: begin 
+    // After waiting a cycle for SRAM output, we can read the relevant data. 
+    // Based on the request, we can decide the next state.
 
-      end 
+    //---Next States---
+    //Invalid read
+    if (!block_valid && is_read) begin
+      next_state = READ_MEM;
+    end
+
+    end 
       
   READ_CACHE: begin
 
