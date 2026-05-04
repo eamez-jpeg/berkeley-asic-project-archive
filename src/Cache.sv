@@ -327,9 +327,11 @@ always_comb begin
         next_state = READ_MEM; //continue to read memory in order to work on it. 
       end else begin
         next_stall_counter = 0;
+        metadata_we = 1'b1;
+        metadata_wmaask = 4'b1111;
         metadata_addr = index_reg; //just in that address
         metadata_din = {{11{1'b0}},{1'b1, tag_reg}};//0s, 1 valid, and add tags
-        next_state = IDLE;
+        next_state = READ_CACHE;
     end 
     end else begin
       next_state = LOAD_CACHE;
