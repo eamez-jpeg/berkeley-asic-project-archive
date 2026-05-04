@@ -37,8 +37,12 @@ module cache #(
   //TODO Name them correctly
   logic ce;
   logic rstb;
-  logic we;
-  logic [3:0] wmask; //TODO: Figure out if the wmask is shared between all of the SRAM 
+  logic sram0_we;
+  logic sram1_we;
+  logic sram2_we;
+  logic sram3_we;
+
+  logic [3:0] wmask;
   logic [ADDR_WIDTH: 0] sram_addr; //The same address will be broadcasted to all SRAM. 
   //The SRAMS will have different inputs to load in 4 words at a time
   logic [WIDTH-1:0] sram0_din; 
@@ -67,8 +71,7 @@ module cache #(
   //Decision Flags 
   logic hit; 
   logic is_read; 
-  logic is_write; 
-  logic [1:0] stall_counter; //TODO. IDK how large the counter should be yet. 
+  logic is_write;
 
   //Handshake Protocol Flags
   logic cpu_req_fire, mem_fire; 
@@ -79,8 +82,8 @@ module cache #(
     READ_CACHE = 3'b010; 
     READ_MEM = 3'b011; 
     LOAD_CACHE = 3'b100; 
-    WRITE_MEM = 3'b101; 
-    WRITE_VALUE = 3'b110; 
+    WRITE_MEM_REQUEST = 3'b101; 
+    WRITE_MEM_DATA = 3'b110; 
     REPLACEMENT = 3'b111; 
   } state_t 
 
@@ -150,11 +153,12 @@ always_ff @(posedge clk) begin
     req_addr_reg  <= '0;
     req_data_reg  <= '0;
     req_write_reg <= '0;
-  end else if (cpu_req_fire) begin
+  end else if (state == IDLE && cpu_req_fire) begin //State must be idle so we do not latch values from CPU during cache processing. 
     //Transfer data from cpu to cache internal registers. 
+    //We save these values because after leaving IDLE, cache may take multiple cycles, and input from CPU changes. 
     req_addr_reg <= cpu_req_addr;
     req_data_reg <= cpu_req_data;
-    req_write_reg <= cpu_req_write;
+    req_write_reg <= cpu_req_write; // Which bytes should be written
 
   end else begin 
     state <= next_state;
@@ -177,8 +181,6 @@ always_comb begin
 
 
   //metadata_SRAM
-  //TODO INITIALIZE THE METADATA_DOUT
-  block_dirty_bit = metadata_dout[21];
   block_valid = metadata_dout[20];
   block_tag = metadata_dout[19:0]; //Tag that we read from metadata_sram 
   metadata_addr = req_addr_reg[9:4]; //Index chooses the cache block 
@@ -187,7 +189,6 @@ always_comb begin
   hit = stored_valid && (stored_tag == req_tag);
   is_read = req_write_reg == 4'b0000;
   is_write = req_write_reg != 4'b0000;
-  stall_counter = 'b0;
 
   //Write Enable Demux
   //With our write through scheme, we only want to write 32 bits to a single location in memory
@@ -254,16 +255,10 @@ always_comb begin
       end
 
   READ_MEM: begin
-    //IF YOU LOOK AT EXTMEMMODEL.SV WE CAN SEE THAT THE DEPTH IS 2M X 16 BYTES, IT TAKES 4 BITS TO CHOOSE BTWN 16 BYTES,
-    //TAKE OUT THE 4 BC IT TAKES 4 BITS TO CHOOSE BTWN 16 BYTES AND WE DONT CARE ABOUT THAT IN MEMORY
-    // WE DONT CARE CAUSE WHEN WE ARE CALLING A SPECIFIC LINE LIKE WE ARE CALLING THE ENTIRE LINE :) 
-    //REMEMBER IN RISC 151 WE WERE USING MASKS JUST WRITE ITS 2M BY 16 BYTES THATS LITERALLY WHAT YOU HAVE TO DO
-    //WRITTING A WHOLE PARAGRAPH OF DOCUMENTATION IS BAD TOO "LOOK AT OUR ARGUMENTS IN THE COMMENTS"- EDGAR AMEZCUA
-    // that makes sense.
     mem_req_valid = 1'b1; //Requesting values from memory
     mem_req_rw = 1'b0; //Reading the values only 
     mem_req_addr = {tag_reg, index_reg, 2'b00} + stall_counter; //current tag_reg, index_reg, + which word lane we are in
-    if (mem_req_rdy) begin // cont. only if ready 
+    if (mem_req_ready) begin // cont. only if ready 
       next_state = LOAD_CACHE;
     end else begin //stay if not ready 
       next_state = READ_MEM;
@@ -298,7 +293,7 @@ always_comb begin
   end
 
   WRITE_CACHE: begin
-    //In a write through policy, we should write to cache and memory
+    //In a write through policy, we should write to cache then memory
     if (is_write) begin
       case(word_lane_reg) //Word lane decides which sram to use. 
       2'b00: sram0_we = 1; 
@@ -308,42 +303,47 @@ always_comb begin
       endcase
 
     sram_addr = {index_reg, req_addr_reg[1:0]}; //index register + word lane
+    //Broadcasting the data to all Sram, what is actually written is selected by the word_lane_reg. 
     sram0_din = req_data_reg[31:0];
     sram1_din = req_data_reg[31:0];
     sram2_din = req_data_reg[31:0];
     sram3_din = req_data_reg[31:0];
 
     cpu_req_rdy = 1'b1;
-    next_state = WRITE_MEM;
+    next_state = WRITE_MEM; 
       end
 
-  CHECK_MEM: begin 
-    mem_req_valid = 1'b1; //Requesting values from memory
-    mem_req_rw = 1'b0; //Reading the values only 
-    mem_req_addr = {tag_reg, index_reg, 2'b00} + stall_counter; //current tag_reg, index_reg, + which word lane we are in
-    if (mem_req_rdy) begin // cont. only if ready 
-      next_state = LOAD_CACHE;
-    end else begin //stay if not ready 
-      next_state = READ_MEM;
+WRITE_MEM_REQUEST: begin
+        //After writing to cache, we need to tell memory where to write 
+        mem_req_addr = req_addr_reg[29:2] ; //28 bits 2Mx16B
+        //mem_req_rw = 1'b1; //writing to memeory 
+        mem_req_valid = 1'b1;// We are ready to send to provide an address for memory
+        
+        //mem_req_data_valid = 1'b1; //NOTE: I do not believe we use this as we are providing data fron the cpu not from cache,
+        if (mem_req_ready) begin // The memory is ready to recieve an address. 
+          mem_req_addr = {tag_reg, index_reg, 2'b00}; //current tag_reg, index_reg,
+          next_state = WRITE_MEM_DATA;
+        end else begin
+          next_state = WRITE_MEM_REQUEST;
+          
+      end
+
+  WRITE_MEM_DATA: begin 
+    //After the address can be sent to memory, we now need to send the actual data. 
+    mem_req_data_valid = 1'b1; //Ready to send values to memory
+
+    if (mem_req_data_ready) begin
+      mem_req_data_bits = {sram3_dout, sram2_dout, sram1_dout, sram0_dout};
+      mem_req_data_mask = {12'b0, req_write_reg} << {req_addr_reg[1:0], 2'b00}; //16-bit memory byte mask = bytes we want to write within one 32-bit word shifted into the 32-bit word lane we care about
+      next_state = IDLE;
+    end else begin
+      next_state = WRITE_MEM_DATA; 
     end
 
 
 
   end
 
-  WRITE_MEM: begin
-        //Change stuff
-        mem_req_addr = {tag_reg, index_reg, 2'b00} + req_addr_reg[3:2]; 
-        mem_req_rw = 1'b1; //writing to memeory 
-        if (mem_req_data_ready) begin
-          mem_req_data_valid = 1'b1;
-          mem_req_data_bits = {sram3_dout, sram2_dout, sram1_dout, sram0_dout};
-          mem_req_data_mask = 16'h000F << {req_addr_reg[3:2], 2'b00};
-          next_state = IDLE;
-        end else begin
-          next_state = WRITE_MEM;
-        end
-      end
 
   // REPLACEMENT: begin
   //       //Change stuff
