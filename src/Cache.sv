@@ -241,6 +241,14 @@ always_comb begin
     if (!block_valid && is_read) begin
       next_state = READ_MEM;
     end
+    //Valid read
+    else if (block_valid && is_read) begin
+      next_state = READ_CACHE;
+    end
+    //Write
+    else if (is_write) begin
+      next_state = WRITE_CACHE;
+    end
 
     end 
       
@@ -260,12 +268,7 @@ always_comb begin
         //next_state = write_cache;
         //else cycleback
         //next_state = READ_ADDR;
-        //IF YOU LOOK AT EXTMEMMODEL.SV WE CAN SEE THAT THE DEPTH IS 2M X 16 BYTES, IT TAKES 4 BITS TO CHOOSE BTWN 16 BYTES,
-        //TAKE OUT THE 4 BC IT TAKES 4 BITS TO CHOOSE BTWN 16 BYTES AND WE DONT CARE ABOUT THAT IN MEMORY
-        // WE DONT CARE CAUSE WHEN WE ARE CALLING A SPECIFIC LINE LIKE WE ARE CALLING THE ENTIRE LINE :) 
-        //REMEMBER IN RISC 151 WE WERE USING MASKS JUST WRITE ITS 2M BY 16 BYTES THATS LITERALLY WHAT YOU HAVE TO DO
-        //WRITTING A WHOLE PARAGRAPH OF DOCUMENTATION IS BAD TOO "LOOK AT OUR ARGUMENTS IN THE COMMENTS"- EDGAR AMEZCUA
-        // that makes sense.
+        
         mem_req_valid = 1'b1;
         mem_req_rw = 1'b0;
         mem_req_addr = {tag_reg, index_reg, 2'b00} + stall_counter;
