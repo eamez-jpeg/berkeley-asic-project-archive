@@ -78,7 +78,7 @@ module cache #(
     LOOKUP = 3'b001;
     READ_CACHE = 3'b010; 
     READ_MEM = 3'b011; 
-    WRITE_CACHE = 3'b100; 
+    LOAD_CACHE = 3'b100; 
     WRITE_MEM = 3'b101; 
     WRITE_VALUE = 3'b110; 
     REPLACEMENT = 3'b111; 
@@ -177,6 +177,8 @@ always_comb begin
 
 
   //metadata_SRAM
+  //TODO INITIALIZE THE METADATA_DOUT
+  block_dirty_bit = metadata_dout[21];
   block_valid = metadata_dout[20];
   block_tag = metadata_dout[19:0]; //Tag that we read from metadata_sram 
   metadata_addr = req_addr_reg[9:4]; //Index chooses the cache block 
@@ -191,13 +193,6 @@ always_comb begin
   //With our write through scheme, we only want to write 32 bits to a single location in memory
   // -->sram_addr chooses the SRAM and the cache block.
   // --> Because a 128 memory segment is distributed between 4 srams, the LSB can tell us which SRAM we care about
-  if (hit && is_write) begin
-    case(word_lane_reg)
-    2'b00: sram0_we = 1; 
-    2'b01: sram1_we = 1;
-    2'b10: sram2_we = 1;
-    2'b11: sram3_we = 1;
-    endcase
   end
 
 
@@ -246,7 +241,7 @@ always_comb begin
     end
     //Write
     else if (is_write) begin
-      next_state = WRITE_CACHE;
+      next_state = LOAD_CACHE;
     end
 
     end 
@@ -269,14 +264,14 @@ always_comb begin
     mem_req_rw = 1'b0; //Reading the values only 
     mem_req_addr = {tag_reg, index_reg, 2'b00} + stall_counter; //current tag_reg, index_reg, + which word lane we are in
     if (mem_req_rdy) begin // cont. only if ready 
-      next_state = WRITE_CACHE;
+      next_state = LOAD_CACHE;
     end else begin //stay if not ready 
       next_state = READ_MEM;
     end
   end
 
   
-  WRITE_CACHE: begin
+  LOAD_CACHE: begin
     if (mem_resp_val) begin //if our values requested from memory are valid do this
       sram0_we = 1'b1; // Writing to sram, we on!
       sram1_we = 1'b1; // Writing to sram, we on!
@@ -298,37 +293,69 @@ always_comb begin
         next_state = IDLE;
     end 
     end else begin
-      next_state = WRITE_CACHE;
+      next_state = LOAD_CACHE;
     end
   end
 
-  WRITE_VALUE: begin
-        //Change stuff
-        if ()
-          next_state = ;
+  WRITE_CACHE: begin
+    //In a write through policy, we should write to cache and memory
+    if (is_write) begin
+      case(word_lane_reg) //Word lane decides which sram to use. 
+      2'b00: sram0_we = 1; 
+      2'b01: sram1_we = 1;
+      2'b10: sram2_we = 1;
+      2'b11: sram3_we = 1;
+      endcase
+
+    sram_addr = {index_reg, req_addr_reg[1:0]}; //index register + word lane
+    sram0_din = req_data_reg[31:0];
+    sram1_din = req_data_reg[31:0];
+    sram2_din = req_data_reg[31:0];
+    sram3_din = req_data_reg[31:0];
+
+    cpu_req_rdy = 1'b1;
+    next_state = WRITE_MEM;
       end
+
+  CHECK_MEM: begin 
+    mem_req_valid = 1'b1; //Requesting values from memory
+    mem_req_rw = 1'b0; //Reading the values only 
+    mem_req_addr = {tag_reg, index_reg, 2'b00} + stall_counter; //current tag_reg, index_reg, + which word lane we are in
+    if (mem_req_rdy) begin // cont. only if ready 
+      next_state = LOAD_CACHE;
+    end else begin //stay if not ready 
+      next_state = READ_MEM;
+    end
+
+
+
+  end
 
   WRITE_MEM: begin
         //Change stuff
-
-
-        if ()
-          next_state = ;
+        mem_req_addr = {tag_reg, index_reg, 2'b00} + req_addr_reg[3:2]; 
+        mem_req_rw = 1'b1; //writing to memeory 
+        if (mem_req_data_ready) begin
+          mem_req_data_valid = 1'b1;
+          mem_req_data_bits = {sram3_dout, sram2_dout, sram1_dout, sram0_dout};
+          mem_req_data_mask = 16'h000F << {req_addr_reg[3:2], 2'b00};
+          next_state = IDLE;
+        end else begin
+          next_state = WRITE_MEM;
+        end
       end
 
-  REPLACEMENT: begin
-        //Change stuff
+  // REPLACEMENT: begin
+  //       //Change stuff
+  //       if ()
+  //         next_state = ;
+  //     end
+  //     default: begin
+  //       //Change stuff
 
 
-        if ()
-          next_state = ;
-      end
-      default: begin
-        //Change stuff
-
-
-        if ()
-          next_state = ;
+  //       if ()
+  //         next_state = ;
       end
 
     endcase
