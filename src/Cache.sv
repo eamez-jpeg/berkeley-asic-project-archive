@@ -267,7 +267,6 @@ always_comb begin
     end
   end
 
-  
   WRITE_CACHE: begin
     if (mem_resp_val) begin //if our values requested from memory are valid do this
       sram0_we = 1'b1; // Writing to sram, we on!
@@ -301,14 +300,6 @@ always_comb begin
       end
 
   WRITE_MEM: begin
-        //Change stuff
-
-
-        if ()
-          next_state = ;
-      end
-
-  REPLACEMENT: begin
         //Change stuff
 
 
