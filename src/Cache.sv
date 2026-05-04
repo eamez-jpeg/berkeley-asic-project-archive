@@ -146,20 +146,20 @@ sram22_64x32m4w8 metadata_sram (
 always_ff @(posedge clk) begin
   if (reset) begin
     state <= IDLE;
+    state_counter <= '0;
     req_addr_reg  <= '0;
     req_data_reg  <= '0;
     req_write_reg <= '0;
-  end else begin
-    if (cpu_req_fire) begin
+  end else if (cpu_req_fire) begin
     //Transfer data from cpu to cache internal registers. 
     req_addr_reg <= cpu_req_addr;
     req_data_reg <= cpu_req_data;
     req_write_reg <= cpu_req_write;
-    end
-  end 
 
-  state <= next_state;
-
+  end else begin 
+    state <= next_state;
+    stall_counter <= next_stall_counter;
+    end 
 end
 
 //===Combinational Decoding and Datapath logic Block ===
@@ -235,7 +235,6 @@ always_comb begin
   LOOKUP: begin 
     // After waiting a cycle for SRAM output, we can read the relevant data. 
     // Based on the request, we can decide the next state.
-
     //---Next States---
     //Invalid read
     if (!block_valid && is_read) begin
@@ -260,64 +259,51 @@ always_comb begin
       end
 
   READ_MEM: begin
-        //Change stuff
-        //send out address
-        //if request is ready (mem_req_ready)
-        //cycle counter += 1; 
-        //addr = mem_resp_data;
-        //next_state = write_cache;
-        //else cycleback
-        //next_state = READ_ADDR;
-        
-        mem_req_valid = 1'b1;
-        mem_req_rw = 1'b0;
-        mem_req_addr = {tag_reg, index_reg, 2'b00} + stall_counter;
-        if (mem_req_rdy) begin
-          next_state = WRITE_CACHE;
-        end else begin
-          next_state = READ_MEM;
-        end
-      end
+    //IF YOU LOOK AT EXTMEMMODEL.SV WE CAN SEE THAT THE DEPTH IS 2M X 16 BYTES, IT TAKES 4 BITS TO CHOOSE BTWN 16 BYTES,
+    //TAKE OUT THE 4 BC IT TAKES 4 BITS TO CHOOSE BTWN 16 BYTES AND WE DONT CARE ABOUT THAT IN MEMORY
+    // WE DONT CARE CAUSE WHEN WE ARE CALLING A SPECIFIC LINE LIKE WE ARE CALLING THE ENTIRE LINE :) 
+    //REMEMBER IN RISC 151 WE WERE USING MASKS JUST WRITE ITS 2M BY 16 BYTES THATS LITERALLY WHAT YOU HAVE TO DO
+    //WRITTING A WHOLE PARAGRAPH OF DOCUMENTATION IS BAD TOO "LOOK AT OUR ARGUMENTS IN THE COMMENTS"- EDGAR AMEZCUA
+    // that makes sense.
+    mem_req_valid = 1'b1; //Requesting values from memory
+    mem_req_rw = 1'b0; //Reading the values only 
+    mem_req_addr = {tag_reg, index_reg, 2'b00} + stall_counter; //current tag_reg, index_reg, + which word lane we are in
+    if (mem_req_rdy) begin // cont. only if ready 
+      next_state = WRITE_CACHE;
+    end else begin //stay if not ready 
+      next_state = READ_MEM;
+    end
+  end
 
-      
-      WRITE_CACHE: begin
-        //Change stuff 
-        //(mem_resp_valid)
-        //Write the 128 bits
-        //SRAM0 = data[31:0]
-        //SRAM1 = data[63:32]
-        //SRAM2 = data[95:63]
-        //SRAM3 = data[127:96]
-        //plus counters
-        //if cyclecount < 4, go back to read addr
-        //else, update meta data! go to idle
-        if (mem_resp_val) begin
-          sram_we = 1'b1;
-          wmask = 4'b1111;
-          sram_addr = {index_reg, stall_counter};
-          sram0_din = mem_resp_data[31:0];
-          sram1_din = mem_resp_data[63:32];
-          sram2_din = mem_resp_data[95:64];
-          sram3_din = mem_resp_data[127:96];
-          if (stall_counter < 3) begin
-            next_stall_counter =  stall_counter + 1'd1;
-            next_state = READ_MEM;
-          end else begin
-            stall_counter = 0;
-            metadata_addr = index_reg;
-            metadata_din = {{11{1'b0}},{1'b1, tag_reg}};
-            next_state = IDLE;
-        end 
-        end else begin
-          next_state = WRITE_CACHE;
-        end
-       
-      end
+  
+  WRITE_CACHE: begin
+    if (mem_resp_val) begin //if our values requested from memory are valid do this
+      sram0_we = 1'b1; // Writing to sram, we on!
+      sram1_we = 1'b1; // Writing to sram, we on!
+      sram2_we = 1'b1; // Writing to sram, we on!
+      sram3_we = 1'b1; // Writing to sram, we on!
+      wmask = 4'b1111; // Write everything :) 
+      sram_addr = {index_reg, stall_counter}; //index register + word lane
+      sram0_din = mem_resp_data[31:0];
+      sram1_din = mem_resp_data[63:32];
+      sram2_din = mem_resp_data[95:64];
+      sram3_din = mem_resp_data[127:96];
+      if (stall_counter < 3) begin //cont. 4 times
+        next_stall_counter =  stall_counter + 1'd1; //increment
+        next_state = READ_MEM; //continue to read memory in order to work on it. 
+      end else begin
+        stall_counter = 0; //reset stall counter back to 0.
+        metadata_addr = index_reg; //just in that address
+        metadata_din = {{11{1'b0}},{1'b1, tag_reg}};//0s, 1 valid, and add tags
+        next_state = IDLE;
+    end 
+    end else begin
+      next_state = WRITE_CACHE;
+    end
+  end
 
   WRITE_VALUE: begin
         //Change stuff
-
-
         if ()
           next_state = ;
       end
