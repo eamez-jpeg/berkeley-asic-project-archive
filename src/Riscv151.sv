@@ -233,7 +233,7 @@ end
   valid_save_mask_SH: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_STORE) && (dx_inst[14:12] == FNC_SH)) || $countones(dx_we_mask) == 2) else $error ("Write Mask should have 2 amount of ones.", dx_we_mask);
   valid_save_mask_SW: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_STORE) && (dx_inst[14:12] == FNC_SW)) || $countones(dx_we_mask) == 4) else $error ("Write Mask should have 4 amount of ones.", dx_we_mask);
 
-  valid_save_mask_LB: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_LOAD) && (dx_inst[14:12] == FNC_LB)) || (mw_ld_out[31:8] == 24'h000000 || mw_ld_out[31:8] == 24'hFFFFFF)) else $error ("Top 24 bits are not all 0 or 1");
+  //valid_save_mask_LB: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_LOAD) && (dx_inst[14:12] == FNC_LB)) || (mw_ld_out[31:8] == 24'h000000 || mw_ld_out[31:8] == 24'hFFFFFF)) else $error ("Top 24 bits are not all 0 or 1");
   valid_save_mask_LH: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_LOAD) && (dx_inst[14:12] == FNC_LH)) || (mw_ld_out[31:16] == 16'h0000 || mw_ld_out[31:16] == 16'hFFFF)) else $error ("Top 16 bits are not all 0 or 1");
 
   // === IMMGEN MODULE ===

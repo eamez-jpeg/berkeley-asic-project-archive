@@ -50,7 +50,7 @@ localparam int TAG_WIDTH = 20;
   logic sram3_we;
 
   logic [3:0] data_wmask;
-  logic [DATA_ADDR_WIDTH: 0] sram_addr; //The same address will be broadcasted to all SRAM. 
+  logic [DATA_ADDR_WIDTH-1: 0] sram_addr; //The same address will be broadcasted to all SRAM. 
   logic [META_ADDR_WIDTH-1:0] metadata_addr;
   //The SRAMS will have different inputs to load in 4 words at a time
   logic [31:0] sram0_din, sram1_din, sram2_din, sram3_din;
@@ -58,6 +58,8 @@ localparam int TAG_WIDTH = 20;
 
   logic [31:0] metadata_din;
   logic [31:0] metadata_dout;
+  logic [3:0] metadata_wmask; 
+  logic metadata_we;
 
   logic [WORD_ADDR_BITS-1:0] req_addr_reg;
   logic [CPU_WIDTH-1:0] req_data_reg;
@@ -73,6 +75,8 @@ localparam int TAG_WIDTH = 20;
   logic hit;
   logic is_read;
   logic is_write;
+  logic [2:0] stall_counter;
+  logic [2:0] next_stall_counter;
 
   logic cpu_req_fire;
   logic mem_req_fire;
@@ -80,7 +84,9 @@ localparam int TAG_WIDTH = 20;
   assign rstb = ~reset;
   assign ce = 1'b1;
 
-  typedef enum logic [2:0] {
+
+
+  typedef enum logic [3:0] {
     IDLE = 3'b000,
     LOOKUP = 3'b001,
     READ_CACHE = 3'b010,
@@ -88,10 +94,10 @@ localparam int TAG_WIDTH = 20;
     LOAD_CACHE = 3'b100,
     WRITE_MEM_REQUEST = 3'b101,
     WRITE_MEM_DATA = 3'b110,
-    REPLACEMENT = 3'b111
-  } state_t 
+    WRITE_CACHE = 3'b111
+  } state_t;
 
-  state_t, next_state;
+state_t state, next_state;
   
   //=== SRAM Interface ===
   sram22_256x32m4w8 data_sram0 (
@@ -153,7 +159,7 @@ sram22_64x32m4w8 metadata_sram (
 always_ff @(posedge clk) begin
   if (reset) begin
     state <= IDLE;
-    state_counter <= '0;
+    stall_counter <= '0;
     req_addr_reg  <= '0;
     req_data_reg  <= '0;
     req_write_reg <= '0;
@@ -182,15 +188,13 @@ always_comb begin
   
   tag_reg = req_addr_reg[29:10]; 
   index_reg = req_addr_reg[9:4]; //Tells us which cache block we want
-  sram_addr_reg = {req_addr_reg[9:4], req_addr_reg[3:2]} // Top bits are the Index to choose the cache block we care about, bottom two bits are msb of offset to choose the 
+  //sram_addr_reg = {req_addr_reg[9:4], req_addr_reg[3:2]} // Top bits are the Index to choose the cache block we care about, bottom two bits are msb of offset to choose the 
   word_lane_reg = req_addr_reg[1:0]; //The LSB chooses which word lane of the 128 bit segment we want. 
 
 
   //metadata_SRAM
   block_valid = metadata_dout[20];
   block_tag = metadata_dout[19:0]; //Tag that we read from metadata_sram 
-  metadata_addr = req_addr_reg[9:4]; //Index chooses the cache block 
-
   //Decision Flags 
   hit = block_valid && (block_tag == tag_reg);
   is_read = req_write_reg == 4'b0000;
@@ -307,7 +311,7 @@ always_comb begin
 
   
   LOAD_CACHE: begin
-    if (mem_resp_val) begin //if our values requested from memory are valid do this
+    if (mem_resp_valid) begin //if our values requested from memory are valid do this
       sram0_we = 1'b1; // Writing to sram, we on!
       sram1_we = 1'b1; // Writing to sram, we on!
       sram2_we = 1'b1; // Writing to sram, we on!
@@ -322,7 +326,7 @@ always_comb begin
         next_stall_counter =  stall_counter + 1'd1; //increment
         next_state = READ_MEM; //continue to read memory in order to work on it. 
       end else begin
-        stall_counter = 0; //reset stall counter back to 0.
+        next_stall_counter = 0;
         metadata_addr = index_reg; //just in that address
         metadata_din = {{11{1'b0}},{1'b1, tag_reg}};//0s, 1 valid, and add tags
         next_state = IDLE;
@@ -350,9 +354,9 @@ always_comb begin
     sram3_din = req_data_reg[31:0];
 
     data_wmask = req_write_reg;
-    cpu_req_rdy = 1'b1;
+    cpu_req_ready = 1'b1;
     
-    next_state = WRITE_MEM; 
+    next_state = WRITE_MEM_REQUEST; 
       end
   end
 
@@ -382,6 +386,13 @@ WRITE_MEM_REQUEST: begin
       next_state = WRITE_MEM_DATA; 
     end
   end
+
+  
+   default: begin
+    next_state = IDLE;
+  end
+
+
   endcase
   end
 
