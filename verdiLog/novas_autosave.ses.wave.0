@@ -2,11 +2,11 @@ Magic 271485
 Revision Verdi_T-2022.06-SP2
 
 ; Window Layout <x> <y> <width> <height> <signalwidth> <valuewidth>
-viewPort 0 25 842 169 100 358
+viewPort 0 25 1110 1229 189 29
 
 ; File list:
 ; openDirFile [-d delimiter] [-s time_offset] [-rf auto_bus_rule_file] path_name file_name
-openDirFile -d / "" "/home/tmp/eecs151-adj/asic-project-sp26-random-access-memories/asm_output/addi.fsdb"
+openDirFile -d / "" "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb"
 
 ; file time scale:
 ; fileTimeScale ### s|ms|us|ns|ps
@@ -16,14 +16,14 @@ signalSpacing 5
 
 ; windowTimeUnit is used for zoom, cursor & marker
 ; waveform viewport range
-zoom 200.000000 251077.125337
-cursor 150000.000000
-marker 200.000000
+zoom 100.000000 322303.742839
+cursor 120000.000000
+marker 100.000000
 
 ; user define markers
 ; userMarker time_pos marker_name color linestyle
 ; visible top row signal index
-top 5
+top 0
 ; marker line index
 markerPos 6
 
@@ -46,15 +46,28 @@ curSTATUS ByChange
 
 
 addGroup "G1"
-activeDirFile "" "/home/tmp/eecs151-adj/asic-project-sp26-random-access-memories/asm_output/addi.fsdb"
-addSignal -h 15 -UNSIGNED -HEX /rocketTestHarness/dut/cpu/fd_pc[31:0]
-addSignal -h 15 -UNSIGNED -HEX -holdScope fd_inst[31:0]
-addSignal -h 15 -UNSIGNED -HEX -holdScope fd_imm[31:0]
-addSignal -h 15 -UNSIGNED -HEX -holdScope fd_data1[31:0]
-addSignal -h 15 -UNSIGNED -HEX -holdScope fd_data2[31:0]
-addSignal -h 15 -UNSIGNED -HEX -holdScope ex_pc[31:0]
+activeDirFile "" "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb"
+addSignal -h 15 /rocketTestHarness/clk
+addSignal -h 15 /rocketTestHarness/dut/icache_re
+addSignal -h 15 /rocketTestHarness/dut/mem/dcache/reset
+addSignal -h 15 /rocketTestHarness/dut/cpu/stall
+addSignal -h 15 /rocketTestHarness/dut/mem/icache/cpu_req_valid
+addSignal -h 15 /rocketTestHarness/dut/cpu/branch_taken
 addGroup "G2"
 
 ; getSignalForm Scope Hierarchy Status
 ; active file of getSignalForm
+activeDirFile "" "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb"
+
+GETSIGNALFORM_SCOPE_HIERARCHY_BEGIN
+getSignalForm close
+
+"/_vcs_unit__2412217492"
+
+SCOPE_LIST_BEGIN
+"/_vcs_unit__2412217492"
+SCOPE_LIST_END
+
+GETSIGNALFORM_SCOPE_HIERARCHY_END
+
 

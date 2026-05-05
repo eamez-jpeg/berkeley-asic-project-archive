@@ -94,7 +94,7 @@ end
     //dcache_re = dx_mem_re;//output, you only read memory if you a load!
     //icache_addr = dx_pc; //output, will always be feeding out pc_reg into that
     icache_addr = fe_pc;
-    icache_re = 1'b1; //always perform read of instruction
+    icache_re = ~stall; //always perform read of instruction //TODO: ONLY HIGH WHEN NOT STALLED. STALLS ARE WHEN CACHE IS BUSY 
     dcache_we = dx_mem_wen ? dx_we_mask : 4'b0000; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
     case (dx_inst[14:12])
       FNC_SB: dcache_din = {4{dx_data2[7:0]}}; //TODO LOOK BACK 
