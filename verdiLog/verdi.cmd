@@ -20,3 +20,4 @@ srcSelect -signal "clk" -line 6 -pos 1 -win $_nTrace1
 verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
 srcAddSelectedToWave -clipboard -win $_nTrace1
 wvDrop -win $_nWave2
+debExit

@@ -26,15 +26,15 @@ fdb_campaign =
 fdb_tool = 
 [hb]
 postSimFile = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb
-syncTime = 44130000
-viewport = 0 27 2560 1359 0 0 265 1689
-activeNode = "rocketTestHarness.dut.mem.icache"
-activeScope = "rocketTestHarness.dut.mem.icache"
-activeFile = "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/Cache.sv"
+syncTime = 100
+viewport = 0 27 2560 1359 0 0 219 2558
+activeNode = "rocketTestHarness.dut"
+activeScope = "rocketTestHarness.dut"
+activeFile = "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/riscv_top.sv"
 interactiveMode = False
 viewType = Source
 simulatorMode = False
-sourceBeginLine = 240
+sourceBeginLine = 22
 baMode = False
 srcLineNum = True
 AutoWrap = True
@@ -51,27 +51,25 @@ DnDtraceCrossHierOnly = True
 leadingZero = False
 signalPane = False
 SourceVerticalScrollLines = 5
-Scope1 = "rocketTestHarness.dut.mem.icache"
-Scope2 = "rocketTestHarness.dut.cpu"
-Scope3 = "rocketTestHarness.dut.mem"
-Scope4 = "rocketTestHarness.dut"
-Scope5 = "rocketTestHarness"
-multipleSelection = 1 67 11 0 0
+Scope1 = "rocketTestHarness.dut"
+Scope2 = "rocketTestHarness.mem"
+Scope3 = "rocketTestHarness"
+multipleSelection = 1 5 5 0 0
 sdfCheckUndef = FALSE
 simFlow = FALSE
 [hb.design]
 importCmd = "-dbdir" "build/sim-rundir/simv.daidir" 
 invokeDir = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories
 [hb.sourceTab.1]
-scope = rocketTestHarness.dut.mem.icache
-File = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/Cache.sv
-Line = 241
+scope = rocketTestHarness.dut
+File = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/riscv_top.sv
+Line = 23
 [nMemoryManager]
 WaveformFile = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb
 UserActionNum = 0
 nMemWindowNum = 0
 [wave.0]
-viewPort = 0 25 2560 585 235 80
+viewPort = 0 25 2560 245 235 80
 primaryWindow = TRUE
 SessionFile = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/verdiLog/novas_autosave.ses.wave.0
 displayGrid = FALSE
