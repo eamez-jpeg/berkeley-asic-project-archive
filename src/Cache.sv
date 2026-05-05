@@ -340,9 +340,9 @@ always_comb begin
       sram3_din = mem_resp_data[127:96];
       if (stall_counter < 2'd3) begin //cont. 4 times
         next_stall_counter =  stall_counter + 1'd1; //increment
-        next_state = READ_MEM; //continue to read memory in order to work on it. 
+        next_state = LOAD_CACHE; //continue to read memory in order to work on it. 
       end else begin
-        next_stall_counter = 0;
+        next_stall_counter = '0;
         metadata_we = 1'b1;
         metadata_wmask = 4'b1111;
         metadata_addr = index_reg; //just in that address

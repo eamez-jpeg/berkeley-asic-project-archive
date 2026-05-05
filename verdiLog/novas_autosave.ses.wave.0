@@ -2,7 +2,7 @@ Magic 271485
 Revision Verdi_T-2022.06-SP2
 
 ; Window Layout <x> <y> <width> <height> <signalwidth> <valuewidth>
-viewPort 0 25 1110 1229 189 29
+viewPort 0 25 2560 585 235 80
 
 ; File list:
 ; openDirFile [-d delimiter] [-s time_offset] [-rf auto_bus_rule_file] path_name file_name
@@ -16,8 +16,8 @@ signalSpacing 5
 
 ; windowTimeUnit is used for zoom, cursor & marker
 ; waveform viewport range
-zoom 100.000000 322303.742839
-cursor 120000.000000
+zoom 100.000000 165254314.751098
+cursor 44130000.000000
 marker 100.000000
 
 ; user define markers
@@ -25,7 +25,7 @@ marker 100.000000
 ; visible top row signal index
 top 0
 ; marker line index
-markerPos 6
+markerPos 7
 
 ; event list
 ; addEvent event_name event_expression
@@ -47,27 +47,15 @@ curSTATUS ByChange
 
 addGroup "G1"
 activeDirFile "" "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb"
-addSignal -h 15 /rocketTestHarness/clk
-addSignal -h 15 /rocketTestHarness/dut/icache_re
-addSignal -h 15 /rocketTestHarness/dut/mem/dcache/reset
-addSignal -h 15 /rocketTestHarness/dut/cpu/stall
-addSignal -h 15 /rocketTestHarness/dut/mem/icache/cpu_req_valid
-addSignal -h 15 /rocketTestHarness/dut/cpu/branch_taken
+addSignal -h 15 /rocketTestHarness/dut/clk
+addSignal -h 15 -UNSIGNED -HEX /rocketTestHarness/dut/cpu/fe_pc[31:0]
+addSignal -h 15 -UNSIGNED -HEX -holdScope dx_pc[31:0]
+addSignal -h 15 -UNSIGNED -HEX -holdScope mw_pc[31:0]
+addSignal -h 15 -UNSIGNED -HEX -holdScope dx_inst[31:0]
+addSignal -h 15 -UNSIGNED -HEX -holdScope mw_inst[31:0]
+addSignal -h 15 -holdScope branch_taken
 addGroup "G2"
 
 ; getSignalForm Scope Hierarchy Status
 ; active file of getSignalForm
-activeDirFile "" "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb"
-
-GETSIGNALFORM_SCOPE_HIERARCHY_BEGIN
-getSignalForm close
-
-"/_vcs_unit__2412217492"
-
-SCOPE_LIST_BEGIN
-"/_vcs_unit__2412217492"
-SCOPE_LIST_END
-
-GETSIGNALFORM_SCOPE_HIERARCHY_END
-
 
