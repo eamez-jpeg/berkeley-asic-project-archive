@@ -168,7 +168,9 @@ always_ff @(posedge clk) begin
     stall_counter <= next_stall_counter;
     end 
 
-    if (state == IDLE && cpu_req_fire) begin //State must be idle so we do not latch values from CPU during cache processing. 
+
+    //CHANGE
+    if ((state == IDLE || state == READ_CACHE) && cpu_req_fire) begin //State must be idle so we do not latch values from CPU during cache processing. Also allow read cache to accept the next request 
     //Transfer data from cpu to cache internal registers. 
     //We save these values because after leaving IDLE, cache may take multiple cycles, and input from CPU changes. 
       req_addr_reg <= cpu_req_addr;
@@ -289,7 +291,8 @@ always_comb begin
       
   READ_CACHE: begin
     //VALID READ
-
+    //return instruction for old req_addr_reg
+  //simultaneously accept next icache_addr CHANGE
     cpu_resp_valid = 1'b1;
     cpu_req_ready = 1'b1; //Release core stall when data is valid 
     case(word_lane_reg) //Word lane decides which sram to use. 
@@ -299,7 +302,16 @@ always_comb begin
     2'b11: cpu_resp_data = sram3_dout;
     endcase
 
-    next_state = IDLE;
+     // While returning current instruction, also accept next PC request.
+     //Found this bug by looking at the waveforms and noticing that we were not latching the icache pc instruction every cycle. 
+     //!!! CHANGE
+    if (cpu_req_fire) begin
+      metadata_addr = cpu_req_addr[9:4];
+      sram_addr = {cpu_req_addr[9:4], cpu_req_addr[3:2]};
+      next_state = LOOKUP;
+    end else begin
+      next_state = IDLE;
+    end
   end
 
   READ_MEM: begin

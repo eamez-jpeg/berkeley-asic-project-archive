@@ -11,7 +11,7 @@ Line2 = Save Open Database Information: Yes
 Line3 = Path Option: Absolute Paths
 Line4 = Windows Option: All Windows
 [OneSearch]
-isExisted = FALSE
+isExisted = TRUE
 [TestBench]
 ConstrViewShow = 0
 InherViewShow = 0
@@ -25,16 +25,14 @@ fdb_proj =
 fdb_campaign = 
 fdb_tool = 
 [hb]
-postSimFile = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb
-syncTime = 120000
-viewport = 0 27 2560 1359 0 0 1228 1517
-activeNode = "rocketTestHarness.dut.cpu"
-activeScope = "rocketTestHarness.dut.cpu"
-activeFile = "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/Riscv151.sv"
+viewport = 0 0 1364 552 0 0 285 1362
+activeNode = "rocketTestHarness.dut"
+activeScope = "_vcs_unit__2412217492"
+activeFile = "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/ALU.sv"
 interactiveMode = False
 viewType = Source
 simulatorMode = False
-sourceBeginLine = 35
+sourceBeginLine = 32
 baMode = False
 srcLineNum = True
 AutoWrap = True
@@ -51,34 +49,21 @@ DnDtraceCrossHierOnly = True
 leadingZero = False
 signalPane = False
 SourceVerticalScrollLines = 5
-Scope1 = "rocketTestHarness.dut.cpu"
-Scope2 = "rocketTestHarness.dut.mem.icache"
-Scope3 = "rocketTestHarness.dut.mem"
-Scope4 = "rocketTestHarness.dut.cpu.alu_decoder"
-Scope5 = "rocketTestHarness.dut.cpu.alu"
-Scope6 = "rocketTestHarness.dut.mem.arbiter"
-Scope7 = "rocketTestHarness.dut.mem.dcache"
-Scope8 = "rocketTestHarness.mem"
-Scope9 = "rocketTestHarness.dut"
-Scope10 = "rocketTestHarness"
-multipleSelection = 1 75 4 0 0
+Scope1 = "_vcs_unit__2412217492"
+Scope2 = "rocketTestHarness"
 sdfCheckUndef = FALSE
 simFlow = FALSE
 [hb.design]
 importCmd = "-dbdir" "build/sim-rundir/simv.daidir" 
 invokeDir = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories
 [hb.sourceTab.1]
-scope = rocketTestHarness.dut.cpu
-File = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/Riscv151.sv
-Line = 36
-[nMemoryManager]
-WaveformFile = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb
-UserActionNum = 0
-nMemWindowNum = 0
+scope = _vcs_unit__2412217492
+File = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/ALU.sv
+Line = 33
 [wave.0]
-viewPort = 0 25 1110 1229 189 29
+viewPort = 0 25 1364 210 100 69
 primaryWindow = TRUE
-SessionFile = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/verdiLog/novas_autosave.ses.wave.0
+Empty = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/verdiLog/novas_autosave.ses.wave.0
 displayGrid = FALSE
 hierarchicalName = FALSE
 snap = TRUE

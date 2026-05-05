@@ -159,4 +159,49 @@ module Memory151 (
   );
 `endif
 
+  // PUT DEBUG PRINT HERE
+`ifndef SYNTHESIS
+  int dbg_cycle;
+
+  always_ff @(posedge clk) begin
+    if (reset) begin
+      dbg_cycle <= 0;
+    end else begin
+      dbg_cycle <= dbg_cycle + 1;
+
+      if (dbg_cycle < 200) begin
+        $strobe(
+          "[%0t] cyc=%0d | PC/ic_addr=%h word_addr=%h | stall=%b i_stall_n=%b d_stall_n=%b | ic_re=%b ic_valid=%b ic_ready=%b ic_fire=%b | ic_state=%0d next=%0d | req_addr_reg=%h idx=%h lane=%0d tag=%h | hit=%b valid=%b block_tag=%h | resp_valid=%b ic_dout=%h | mem_req_v=%b mem_req_rdy=%b mem_req_addr=%h mem_resp_v=%b",
+          $time,
+          dbg_cycle,
+          icache_addr,
+          icache_addr[31:2],
+          stall,
+          i_stall_n,
+          d_stall_n,
+          icache_re,
+          icache.cpu_req_valid,
+          icache.cpu_req_ready,
+          icache.cpu_req_fire,
+          icache.state,
+          icache.next_state,
+          icache.req_addr_reg,
+          icache.index_reg,
+          icache.word_lane_reg,
+          icache.tag_reg,
+          icache.hit,
+          icache.block_valid,
+          icache.block_tag,
+          icache.cpu_resp_valid,
+          icache_dout,
+          ic_mem_req_valid,
+          ic_mem_req_ready,
+          ic_mem_req_addr,
+          ic_mem_resp_valid
+        );
+      end
+    end
+  end
+`endif
+
 endmodule
