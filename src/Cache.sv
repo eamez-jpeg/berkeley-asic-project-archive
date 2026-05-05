@@ -318,7 +318,7 @@ always_comb begin
     mem_req_valid = 1'b1; //Requesting values from memory
     mem_req_rw = 1'b0; //Reading the values only 
     mem_req_addr = {tag_reg, index_reg, 2'b00} + stall_counter; //current tag_reg, index_reg, + which word lane we are in
-    if (mem_req_ready) begin // cont. only if ready 
+    if (mem_req_fire) begin // cont. only if ready 
       next_state = LOAD_CACHE;
     end else begin //stay if not ready 
       next_state = READ_MEM;
@@ -338,7 +338,7 @@ always_comb begin
       sram1_din = mem_resp_data[63:32];
       sram2_din = mem_resp_data[95:64];
       sram3_din = mem_resp_data[127:96];
-      if (stall_counter < 3) begin //cont. 4 times
+      if (stall_counter < 2'd3) begin //cont. 4 times
         next_stall_counter =  stall_counter + 1'd1; //increment
         next_state = READ_MEM; //continue to read memory in order to work on it. 
       end else begin
@@ -347,7 +347,7 @@ always_comb begin
         metadata_wmask = 4'b1111;
         metadata_addr = index_reg; //just in that address
         metadata_din = {{11{1'b0}},{1'b1, tag_reg}};//0s, 1 valid, and add tags
-        next_state = READ_CACHE;
+        next_state = LOOKUP;
     end 
     end else begin
       next_state = LOAD_CACHE;
