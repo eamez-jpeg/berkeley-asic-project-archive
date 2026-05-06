@@ -25,16 +25,14 @@ fdb_proj =
 fdb_campaign = 
 fdb_tool = 
 [hb]
-postSimFile = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb
-syncTime = 100
-viewport = 0 27 2560 1359 0 0 219 2558
-activeNode = "rocketTestHarness.dut"
-activeScope = "rocketTestHarness.dut"
-activeFile = "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/riscv_top.sv"
+viewport = 0 27 2560 1359 0 0 212 2558
+activeNode = "rocketTestHarness"
+activeScope = "rocketTestHarness"
+activeFile = "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/riscv_test_harness.sv"
 interactiveMode = False
 viewType = Source
 simulatorMode = False
-sourceBeginLine = 22
+sourceBeginLine = 6
 baMode = False
 srcLineNum = True
 AutoWrap = True
@@ -51,27 +49,21 @@ DnDtraceCrossHierOnly = True
 leadingZero = False
 signalPane = False
 SourceVerticalScrollLines = 5
-Scope1 = "rocketTestHarness.dut"
-Scope2 = "rocketTestHarness.mem"
-Scope3 = "rocketTestHarness"
-multipleSelection = 1 5 5 0 0
+Scope1 = "rocketTestHarness"
+multipleSelection = 1 6 2 0 0
 sdfCheckUndef = FALSE
 simFlow = FALSE
 [hb.design]
 importCmd = "-dbdir" "build/sim-rundir/simv.daidir" 
 invokeDir = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories
 [hb.sourceTab.1]
-scope = rocketTestHarness.dut
-File = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/riscv_top.sv
-Line = 23
-[nMemoryManager]
-WaveformFile = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb
-UserActionNum = 0
-nMemWindowNum = 0
+scope = rocketTestHarness
+File = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/riscv_test_harness.sv
+Line = 7
 [wave.0]
-viewPort = 0 25 2560 245 235 80
+viewPort = 0 25 2560 238 158 31
 primaryWindow = TRUE
-SessionFile = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/verdiLog/novas_autosave.ses.wave.0
+Empty = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/verdiLog/novas_autosave.ses.wave.0
 displayGrid = FALSE
 hierarchicalName = FALSE
 snap = TRUE

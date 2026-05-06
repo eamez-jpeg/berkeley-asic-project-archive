@@ -282,7 +282,7 @@ always_comb begin
     end
     //Write
     else if (is_write) begin
-      next_state = LOAD_CACHE;
+      next_state = WRITE_CACHE;
     end else begin
       next_state = READ_MEM; 
 
@@ -317,7 +317,7 @@ always_comb begin
   READ_MEM: begin
     mem_req_valid = 1'b1; //Requesting values from memory
     mem_req_rw = 1'b0; //Reading the values only 
-    mem_req_addr = {tag_reg, index_reg, 2'b00} + stall_counter; //current tag_reg, index_reg, + which word lane we are in
+    mem_req_addr = {tag_reg, index_reg, 2'b00}; //current tag_reg, index_reg, + which word lane we are in
     if (mem_req_fire) begin // cont. only if ready 
       next_state = LOAD_CACHE;
     end else begin //stay if not ready 

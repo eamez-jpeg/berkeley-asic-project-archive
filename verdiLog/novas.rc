@@ -375,15 +375,16 @@ saveWaveformStat = TRUE
 savePropStat = FALSE
 savePropDtl = TRUE
 [QtDialog]
-tipViewerDlg = 437,305,398,259
-QwWarnMsgDlg = 352,310,600,250
-QwUserAskDlg = 1108,600,324,134
 qWaveSignalDialog = 881,496,800,479
 SigCPLDialog = 1169,565,223,340
 nsWindowManager = 901,494,738,404
+tipViewerDlg = 437,305,398,259
 fileWithNote = 953,464,655,543
 importDesignForm = 923,448,715,574
-usrMarkerDialog = 881,585,800,300
+QwInfoMsgDlg = 297,152,750,250
+usrMarkerDialog = 283,182,800,300
+QwWarnMsgDlg = 352,310,600,247
+QwUserAskDlg = 1108,621,324,130
 [Relationship]
 hideRecursiceNode = FALSE
 [Safety]
@@ -667,9 +668,9 @@ Button3 = "Next ? Time" "#${Arg:Next Time} $stop;.\n"
 Button2 = "Next 1000 Time" "#1000 $stop;.\n"
 Button1 = "Dump All Signals" "$fsdbDumpvars;\n"
 [VIA]
-viaLogViewerDefaultRuleOneSearchForm = "share/VIA/Apps/PredefinedRules/Misc/Onesearch_rule.rc"
 viaToolBox = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/via.rc
 viaToolBoxGeometry = -10 46 973 664
+viaLogViewerDefaultRuleOneSearchForm = "share/VIA/Apps/PredefinedRules/Misc/Onesearch_rule.rc"
 [VIA.oneSearch.preference]
 DefaultDisplayTimeUnit = "1.000000ns"
 DefaultLogTimeUnit = "1.000000ns"
@@ -678,34 +679,34 @@ isOneSearchVisible = TRUE
 [VIA.oneSearch.preference.vgifColumnSettingRC.setting0]
 parRuleSets = ""
 [VIA.oneSearch.preference.vgifColumnSettingRC.setting0.column0]
+name = Severity
+width = 60
+visualIndex = 1
+isHidden = TRUE
+isUserChangeColumnVisible = FALSE
+[VIA.oneSearch.preference.vgifColumnSettingRC.setting0.column1]
 name = Time
 width = 60
 visualIndex = 0
 isHidden = TRUE
 isUserChangeColumnVisible = FALSE
-[VIA.oneSearch.preference.vgifColumnSettingRC.setting0.column1]
+[VIA.oneSearch.preference.vgifColumnSettingRC.setting0.column2]
 name = Code
 width = 60
 visualIndex = 2
 isHidden = TRUE
 isUserChangeColumnVisible = FALSE
-[VIA.oneSearch.preference.vgifColumnSettingRC.setting0.column2]
+[VIA.oneSearch.preference.vgifColumnSettingRC.setting0.column3]
 name = Type
 width = 60
 visualIndex = 3
 isHidden = TRUE
 isUserChangeColumnVisible = FALSE
-[VIA.oneSearch.preference.vgifColumnSettingRC.setting0.column3]
+[VIA.oneSearch.preference.vgifColumnSettingRC.setting0.column4]
 name = Message
 width = 2000
 visualIndex = 4
 isHidden = FALSE
-isUserChangeColumnVisible = FALSE
-[VIA.oneSearch.preference.vgifColumnSettingRC.setting0.column4]
-name = Severity
-width = 60
-visualIndex = 1
-isHidden = TRUE
 isUserChangeColumnVisible = FALSE
 [Vi]
 ViFont = "Clean 14"
@@ -789,7 +790,7 @@ scope_to_save_with_macro
 open_file_dir
 open_rc_file_dir
 getSignalForm = 0 0 800 479 100 30 100 30
-viewPort = 0 25 2560 585 235 80
+viewPort = 0 25 2560 238 158 31
 legendBackground = -c ID_BLACK
 valueBackground = -c ID_BLACK
 curveBackground = -c ID_BLACK
@@ -955,9 +956,10 @@ printBasic = 1 0 0 FALSE FALSE
 printDest = -printer {}
 printSignature = {%f %h %t} {}
 curveWindow_Drag&Drop_Mode = TRUE
-RecentFile1 = "\"/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb\""
-RecentFile2 = "\"/home/tmp/eecs151-adj/asic-project-sp26-random-access-memories/asm_output/addi.fsdb\""
-RecentFile3 = "\"/home/tmp/eecs151-adj/asic-project-sp26-random-access-memories/asm_output/simple.fsdb\""
+RecentFile1 = "\"/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/lw.fsdb\""
+RecentFile2 = "\"/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/simple.fsdb\""
+RecentFile3 = "\"/home/tmp/eecs151-adj/asic-project-sp26-random-access-memories/asm_output/addi.fsdb\""
+RecentFile4 = "\"/home/tmp/eecs151-adj/asic-project-sp26-random-access-memories/asm_output/simple.fsdb\""
 open_file_time_range = FALSE
 legend_window_font = -f COURIER12 -c ID_CYAN5
 value_window_font = -f COURIER12 -c ID_CYAN5
@@ -1322,7 +1324,7 @@ AddImportArgument = FALSE
 LineBreakWithScope = TRUE
 StopAfterCompileOption = -s
 [wave.0]
-viewPort = 0 25 2560 585 235 80
+viewPort = 0 25 2560 238 158 31
 [wave.1]
 viewPort = 127 219 960 332 100 65
 [wave.2]
