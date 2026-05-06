@@ -221,7 +221,7 @@ always_comb begin
   cpu_req_ready = 1'b0;
   //cpu_req_ready = ~reset;
   cpu_resp_valid = 1'b0;
-  cpu_resp_data = '0;
+  //cpu_resp_data = '0;
 
   mem_req_valid = 1'b0;
   mem_req_rw = 1'b0;
@@ -317,7 +317,7 @@ always_comb begin
   READ_MEM: begin
     mem_req_valid = 1'b1; //Requesting values from memory
     mem_req_rw = 1'b0; //Reading the values only 
-    mem_req_addr = {tag_reg, index_reg, 2'b00}; //current tag_reg, index_reg, + which word lane we are in
+    mem_req_addr = {tag_reg, index_reg, 2'b00};//current tag_reg, index_reg, + which word lane we are in
     if (mem_req_fire) begin // cont. only if ready 
       next_state = LOAD_CACHE;
     end else begin //stay if not ready 

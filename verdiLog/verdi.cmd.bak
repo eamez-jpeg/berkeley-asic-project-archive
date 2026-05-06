@@ -1,7 +1,505 @@
+verdiSetActWin -dock widgetDock_<Message>
 simSetSimulator "-vcssv" -exec "build/sim-rundir/simv" -args
 debImport "-dbdir" "build/sim-rundir/simv.daidir"
+debLoadSimResult \
+           /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/lw.fsdb
 wvCreateWindow
-wvOpenFile -win $_nWave2 \
-           {/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb}
 verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "clk" -line 15 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+srcHBSelect "rocketTestHarness.dut" -win $_nTrace1
+srcSetScope "rocketTestHarness.dut" -delim "." -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut" -win $_nTrace1
+verdiSetActWin -dock widgetDock_<Inst._Tree>
+srcHBSelect "rocketTestHarness.dut.cpu" -win $_nTrace1
+srcSetScope "rocketTestHarness.dut.cpu" -delim "." -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.cpu" -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "fe_pc" -line 25 -pos 1 -win $_nTrace1
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "dx_pc" -line 29 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "mw_pc" -line 52 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "icache_addr" -next
+srcDeselectAll -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "icache_addr" -line 96 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+srcDeselectAll -win $_nTrace1
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "icache_dout" -next
+srcDeselectAll -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "icache_dout" -line 124 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "stall" -next
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "stall" -line 317 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+srcDeselectAll -win $_nTrace1
+srcHBSelect "rocketTestHarness.mem" -win $_nTrace1
+srcSetScope "rocketTestHarness.mem" -delim "." -win $_nTrace1
+srcHBSelect "rocketTestHarness.mem" -win $_nTrace1
+verdiSetActWin -dock widgetDock_<Inst._Tree>
+srcHBSelect "rocketTestHarness.dut.mem" -win $_nTrace1
+srcHBSelect "rocketTestHarness.mem" -win $_nTrace1
+srcSetScope "rocketTestHarness.mem" -delim "." -win $_nTrace1
+srcHBSelect "rocketTestHarness.mem" -win $_nTrace1
+srcHBSelect "rocketTestHarness.mem" -win $_nTrace1
+srcSetScope "rocketTestHarness.mem" -delim "." -win $_nTrace1
+srcHBSelect "rocketTestHarness.mem" -win $_nTrace1
+srcHBSelect "rocketTestHarness.mem" -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.mem" -win $_nTrace1
+srcSetScope "rocketTestHarness.dut.mem" -delim "." -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.mem" -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.mem.dcache" -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.mem.icache" -win $_nTrace1
+srcSetScope "rocketTestHarness.dut.mem.icache" -delim "." -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.mem.icache" -win $_nTrace1
+uniFindSearchString -widget <Inst._Tree> -pattern "state" -next
+srcDeselectAll -win $_nTrace1
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "state" -next
+srcDeselectAll -win $_nTrace1
+srcSelect -word -line 96 -pos 1 -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcSelect -word -line 97 -pos 3 -win $_nTrace1
+wvDrop -win $_nWave2
+srcDeselectAll -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "state" -line 167 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+srcHBSelect "rocketTestHarness.dut.mem.dcache" -win $_nTrace1
+verdiSetActWin -dock widgetDock_<Inst._Tree>
+srcHBSelect "rocketTestHarness.dut.mem.dcache" -win $_nTrace1
+srcSetScope "rocketTestHarness.dut.mem.dcache" -delim "." -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.mem.dcache" -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "state" -next
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "state" -next
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "state" -next
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "state" -line 100 -pos 1 -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "state" -line 100 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+srcHBSelect "rocketTestHarness.dut.cpu" -win $_nTrace1
+verdiSetActWin -dock widgetDock_<Inst._Tree>
+srcHBSelect "rocketTestHarness.dut.cpu" -win $_nTrace1
+srcSetScope "rocketTestHarness.dut.cpu" -delim "." -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.cpu" -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+wvDrop -win $_nWave2
+srcSetOptions -annotate on -win $_nTrace1
+schSetOptions -win $_nSchema1 -annotate on
+srcDeselectAll -win $_nTrace1
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "dx_inst" -next
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "dx_inst" -line 30 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "mw_inst" -next
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "mw_inst" -line 53 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+srcDeselectAll -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "dx_data1" -next
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "dx_data1" -line 78 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+srcDeselectAll -win $_nTrace1
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "mw_wb_data" -next
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "mw_wb_data" -line 110 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+srcDeselectAll -win $_nTrace1
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "mw_reg_wen" -next
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "mw_reg_wen" -line 214 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+srcDeselectAll -win $_nTrace1
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "deoebdebce" -next
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "dependence" -next
+srcDeselectAll -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "dx_mw_rd_idx1_dependence" -line 425 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+srcHBSelect "rocketTestHarness.dut.cpu.immgen_modul" -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.cpu.register_file" -win $_nTrace1
+verdiSetActWin -dock widgetDock_<Inst._Tree>
+srcSetScope "rocketTestHarness.dut.cpu.register_file" -delim "." -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.cpu.register_file" -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.mem.dcache.data_sram2" -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+srcHBSelect "rocketTestHarness.dut.cpu.register_file" -win $_nTrace1
+srcSetScope "rocketTestHarness.dut.cpu.register_file" -delim "." -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.cpu.register_file" -win $_nTrace1
+verdiSetActWin -dock widgetDock_<Inst._Tree>
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "reg_file\[i\]" -line 27 -pos 1 -win $_nTrace1
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+srcDeselectAll -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "reg_file" -line 18 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+verdiSetActWin -win $_nWave2
+wvExpandBus -win $_nWave2
+wvSelectSignal -win $_nWave2 {( "G1" 40 )} 
+wvScrollDown -win $_nWave2 1
+wvSelectSignal -win $_nWave2 {( "G1" 32 33 34 35 36 37 38 39 40 41 42 43 44 45 \
+           46 47 48 )} 
+wvCut -win $_nWave2
+wvSetPosition -win $_nWave2 {("G1" 31)}
+wvSelectSignal -win $_nWave2 {( "G1" 25 26 27 28 29 30 )} 
+wvCut -win $_nWave2
+wvSetPosition -win $_nWave2 {("G1" 25)}
+wvSelectSignal -win $_nWave2 {( "G1" 21 22 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 23 )} 
+wvSetPosition -win $_nWave2 {("G1" 23)}
+wvSetPosition -win $_nWave2 {("G1" 22)}
+wvSetPosition -win $_nWave2 {("G1" 21)}
+wvSetPosition -win $_nWave2 {("G1" 20)}
+wvSetPosition -win $_nWave2 {("G1" 19)}
+wvSetPosition -win $_nWave2 {("G1" 18)}
+wvSetPosition -win $_nWave2 {("G1" 19)}
+wvSetPosition -win $_nWave2 {("G1" 20)}
+wvSetPosition -win $_nWave2 {("G1" 21)}
+wvSetPosition -win $_nWave2 {("G1" 22)}
+wvSetPosition -win $_nWave2 {("G1" 23)}
+wvMoveSelected -win $_nWave2
+wvSetPosition -win $_nWave2 {("G1" 23)}
+wvSetPosition -win $_nWave2 {("G1" 22)}
+wvSetPosition -win $_nWave2 {("G1" 23)}
+wvMoveSelected -win $_nWave2
+wvSetPosition -win $_nWave2 {("G1" 23)}
+wvSelectSignal -win $_nWave2 {( "G1" 24 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 16 17 18 19 20 21 22 23 )} 
+wvCut -win $_nWave2
+wvSetPosition -win $_nWave2 {("G1" 15)}
+srcDeselectAll -win $_nTrace1
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+srcHBSelect "rocketTestHarness.dut.cpu.immgen_modul" -win $_nTrace1
+verdiSetActWin -dock widgetDock_<Inst._Tree>
+srcHBSelect "rocketTestHarness.dut.cpu" -win $_nTrace1
+srcSetScope "rocketTestHarness.dut.cpu" -delim "." -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.cpu" -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "dcache_addr" -next
+srcDeselectAll -win $_nTrace1
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "dcache_addr" -line 92 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+srcDeselectAll -win $_nTrace1
+uniFindSearchString -widget MTB_SOURCE_TAB_1 -pattern "dcache_dout" -next
+srcDeselectAll -win $_nTrace1
+srcSelect -signal "dcache_dout" -line 91 -pos 1 -win $_nTrace1
+srcAddSelectedToWave -clipboard -win $_nTrace1
+wvDrop -win $_nWave2
+verdiDockWidgetMaximize -dock windowDock_nWave_2
+verdiSetActWin -win $_nWave2
+wvSetCursor -win $_nWave2 52559.701493 -snap {("G2" 0)}
+wvZoomOut -win $_nWave2
+wvZoomOut -win $_nWave2
+wvZoomIn -win $_nWave2
+wvSelectSignal -win $_nWave2 {( "G1" 16 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 10 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 10 )} 
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSelectSignal -win $_nWave2 {( "G1" 3 4 5 6 7 8 9 10 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 3 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 3 4 5 6 7 8 9 10 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 10 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 10 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 3 4 5 6 7 8 9 10 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 3 4 5 6 7 8 9 10 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 3 )} 
+wvSetPosition -win $_nWave2 {("G1" 3)}
+wvExpandBus -win $_nWave2
+wvSetPosition -win $_nWave2 {("G1" 49)}
+wvSelectSignal -win $_nWave2 {( "G1" 3 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 4 )} 
+wvSetPosition -win $_nWave2 {("G1" 4)}
+wvSetPosition -win $_nWave2 {("G1" 5)}
+wvSetPosition -win $_nWave2 {("G1" 6)}
+wvSetPosition -win $_nWave2 {("G1" 7)}
+wvSetPosition -win $_nWave2 {("G1" 8)}
+wvSetPosition -win $_nWave2 {("G1" 9)}
+wvSetPosition -win $_nWave2 {("G1" 10)}
+wvSetPosition -win $_nWave2 {("G1" 11)}
+wvSetPosition -win $_nWave2 {("G1" 12)}
+wvSetPosition -win $_nWave2 {("G1" 13)}
+wvSetPosition -win $_nWave2 {("G1" 14)}
+wvSetPosition -win $_nWave2 {("G1" 15)}
+wvSetPosition -win $_nWave2 {("G1" 16)}
+wvSetPosition -win $_nWave2 {("G1" 17)}
+wvSetPosition -win $_nWave2 {("G1" 18)}
+wvSetPosition -win $_nWave2 {("G1" 19)}
+wvSetPosition -win $_nWave2 {("G1" 20)}
+wvSetPosition -win $_nWave2 {("G1" 21)}
+wvSetPosition -win $_nWave2 {("G1" 22)}
+wvSetPosition -win $_nWave2 {("G1" 23)}
+wvSetPosition -win $_nWave2 {("G1" 24)}
+wvSetPosition -win $_nWave2 {("G1" 25)}
+wvSetPosition -win $_nWave2 {("G1" 26)}
+wvSetPosition -win $_nWave2 {("G1" 27)}
+wvSetPosition -win $_nWave2 {("G1" 28)}
+wvSetPosition -win $_nWave2 {("G1" 29)}
+wvSetPosition -win $_nWave2 {("G1" 30)}
+wvSetPosition -win $_nWave2 {("G1" 31)}
+wvSetPosition -win $_nWave2 {("G1" 32)}
+wvSetPosition -win $_nWave2 {("G1" 33)}
+wvSetPosition -win $_nWave2 {("G1" 34)}
+wvSetPosition -win $_nWave2 {("G1" 35)}
+wvSetPosition -win $_nWave2 {("G1" 36)}
+wvSetPosition -win $_nWave2 {("G1" 35)}
+wvSetPosition -win $_nWave2 {("G1" 34)}
+wvSetPosition -win $_nWave2 {("G1" 33)}
+wvMoveSelected -win $_nWave2
+wvSetPosition -win $_nWave2 {("G1" 33)}
+wvSelectSignal -win $_nWave2 {( "G1" 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 \
+           20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 )} 
+wvCut -win $_nWave2
+wvSetPosition -win $_nWave2 {("G1" 3)}
+wvSelectSignal -win $_nWave2 {( "G1" 4 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 2 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 3 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 4 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 3 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 3 4 5 6 7 8 9 10 11 12 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 12 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 12 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 3 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 13 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 4 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 3 )} 
+verdiDockWidgetHide -dock windowDock_nWave_2
+verdiSetActWin -win $_OneSearch
+srcHBSelect "rocketTestHarness.dut.cpu.immgen_modul" -win $_nTrace1
+verdiSetActWin -dock widgetDock_<Inst._Tree>
+srcHBSelect "rocketTestHarness.dut.cpu.register_file" -win $_nTrace1
+srcSetScope "rocketTestHarness.dut.cpu.register_file" -delim "." -win $_nTrace1
+srcHBSelect "rocketTestHarness.dut.cpu.register_file" -win $_nTrace1
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+verdiSetActWin -win $_OneSearch
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+verdiDockWidgetHide -dock widgetDock_MTB_SOURCE_TAB_1
+verdiSetActWin -win $_OneSearch
+verdiSetActWin -dock widgetDock_<Inst._Tree>
+verdiDockWidgetHide -dock widgetDock_<Inst._Tree>
+verdiSetActWin -win $_OneSearch
+verdiDockWidgetHide -dock windowDock_OneSearch
+verdiSetActWin -dock widgetDock_<Decl._Tree>
+verdiDockWidgetMaximize -dock widgetDock_<Decl._Tree>
+verdiDockWidgetHide -dock widgetDock_<Decl._Tree>
+verdiSetActWin -dock widgetDock_<Message>
+verdiDockWidgetHide -dock widgetDock_<Message>
+verdiSetActWin -dock widgetDock_<Decl._Tree>
+verdiDockWidgetHide -dock widgetDock_<Decl._Tree>
+verdiSetActWin -dock widgetDock_<Message>
+verdiDockWidgetHide -dock widgetDock_<Message>
+verdiSetActWin -dock widgetDock_<Decl._Tree>
+wvCreateWindow
+verdiDockWidgetSetCurTab -dock windowDock_nWave_3
+verdiSetActWin -win $_nWave3
+wvCloseWindow -win $_nWave3
+verdiSetActWin -dock widgetDock_<Decl._Tree>
+debReload
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+verdiDockWidgetSetCurTab -dock windowDock_nWave_2
+verdiSetActWin -win $_nWave2
+wvSetCursor -win $_nWave2 973169.179104 -snap {("G1" 14)}
+wvSelectSignal -win $_nWave2 {( "G1" 11 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 10 )} 
+wvSetCursor -win $_nWave2 951560.778252 -snap {("G1" 0)}
+wvSetCursor -win $_nWave2 948812.889126 -snap {("G1" 0)}
+wvSetCursor -win $_nWave2 954308.667377 -snap {("G1" 8)}
+wvSelectGroup -win $_nWave2 {G1}
+wvSetMarker -win $_nWave2 -keepViewRange -name "M1" 951186.066
+wvSetMarker -win $_nWave2 -keepViewRange -name "M1" 951186.066
+wvSetCursor -win $_nWave2 955307.899787 -snap {("G1" 14)}
+wvSelectSignal -win $_nWave2 {( "G1" 15 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 12 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 13 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 14 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 12 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 11 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 10 )} 
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSelectSignal -win $_nWave2 {( "G1" 4 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 6 )} 
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+tfgGenerate -incr -ref "rocketTestHarness.dut.cpu.icache_dout\[31:0\]#950000#T" -startWithStmt -schFG
+tfgNodeTraceActTrans -win $_tFlowView4 -folder "group_0#T" "rocketTestHarness.dut.mem.icache.cpu_resp_data\[31:0\]" -stopLevel 10
+verdiSetActWin -win $_tFlowView_4
+tfgCloseViewer -win $_tFlowView4
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+verdiDockWidgetSetCurTab -dock windowDock_nWave_2
+verdiSetActWin -win $_nWave2
+wvSetCursor -win $_nWave2 725203.933902 -snap {("G1" 3)}
+wvSetCursor -win $_nWave2 634480.671642 -snap {("G1" 1)}
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSetCursor -win $_nWave2 790934.168443 -snap {("G1" 1)}
+wvSetCursor -win $_nWave2 791933.400853 -snap {("G1" 1)}
+wvSearchNext -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSelectSignal -win $_nWave2 {( "G1" 4 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 5 )} 
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchPrev -win $_nWave2
+wvSelectSignal -win $_nWave2 {( "G1" 16 )} 
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+verdiDockWidgetSetCurTab -dock widgetDock_MTB_SOURCE_TAB_1
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+verdiDockWidgetSetCurTab -dock widgetDock_<Message>
+verdiSetActWin -dock widgetDock_<Message>
+verdiDockWidgetSetCurTab -dock widgetDock_MTB_SOURCE_TAB_1
+verdiSetActWin -dock widgetDock_MTB_SOURCE_TAB_1
+verdiDockWidgetHide -dock widgetDock_MTB_SOURCE_TAB_1
+verdiSetActWin -win $_nWave2
+srcSignalView -on
+verdiSetActWin -dock widgetDock_<Signal_List>
+srcSignalViewSelect "rocketTestHarness.dut.cpu.register_file.read_idx1\[4:0\]"
+schCreateWindow -delim "." -win $_nSchema1 -scope \
+           "rocketTestHarness.dut.cpu.register_file"
+verdiSetActWin -win $_nSchema_5
+verdiDockWidgetSetCurTab -dock windowDock_nWave_2
+verdiSetActWin -win $_nWave2
+wvSearchNext -win $_nWave2
+wvSearchNext -win $_nWave2
+wvZoomIn -win $_nWave2
+wvZoomOut -win $_nWave2
+wvSelectSignal -win $_nWave2 {( "G1" 7 )} 
+wvZoomOut -win $_nWave2
+wvZoomOut -win $_nWave2
+wvZoomIn -win $_nWave2
+wvSelectSignal -win $_nWave2 {( "G1" 5 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 6 )} 
+wvSetCursor -win $_nWave2 629956.106077 -snap {("G1" 2)}
+wvSetCursor -win $_nWave2 644273.140192 -snap {("G1" 2)}
+wvSetCursor -win $_nWave2 627240.806503 -snap {("G1" 2)}
+wvSetCursor -win $_nWave2 643779.449360 -snap {("G1" 2)}
+wvSetCursor -win $_nWave2 954310.982409 -snap {("G1" 3)}
+wvSelectSignal -win $_nWave2 {( "G1" 3 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 12 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 14 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 11 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 10 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 4 )} 
+wvSelectSignal -win $_nWave2 {( "G1" 11 )} 
+debReload
+debReload
+verdiDockWidgetSetCurTab -dock windowDock_nSchema_5
+verdiSetActWin -win $_nSchema_5
+schCloseWindow -win $_nSchema5
+verdiSetActWin -dock widgetDock_<Signal_List>
+verdiDockWidgetSetCurTab -dock windowDock_nWave_2
+verdiSetActWin -win $_nWave2
 debExit
