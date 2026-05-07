@@ -2,14 +2,15 @@
 clockPeriod: &CLK_PERIOD "20.0ns"
 clockPeriodby5: &CLK_PERIOD_BY_5 "4.0" # used for pin delays, update accordingly
 verilogSrc: &VERILOG_SRC
-  - "src/Opcode_pkg.sv"  
+  - "src/Opcode_pkg.sv"
   - "src/ALUop_pkg.sv"
   - "src/const_pkg.sv"
   - "src/ALU.sv"
   - "src/ALUdec.sv"
+  - "src/IMMGEN.sv"
+  - "src/RegFile.sv"
   - "src/Riscv151.sv"
   - "src/Memory151.sv"
-  - "src/ExtMemModel.sv"
   - "src/Cache.sv"
   - "src/riscv_top.sv"
   - "src/riscv_arbiter.sv"
