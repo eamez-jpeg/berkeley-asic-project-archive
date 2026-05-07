@@ -420,7 +420,7 @@ end
   //--Hazard Detection--
   always_comb begin
     // - raw hazard detection-
-    //the idx1 or idx2 of a new instruction depends on the destination data of the older instruction.
+    //the idx1 or idx2 of a new instruction depends on the destination data of the older instruction.g
     //These flags are useful for resolving the load use hazards
     dx_mw_rd_idx1_dependence = mw_reg_wen && (mw_inst[11:7] != 5'd0) && ((dx_inst[19:15] == mw_inst[11:7]) && dx_uses_idx1);
     dx_mw_rd_idx2_dependence = mw_reg_wen && (mw_inst[11:7] != 5'd0) && (((dx_inst[24:20] == mw_inst[11:7]) && dx_uses_idx2));
@@ -451,7 +451,7 @@ end
   always_comb begin
     csr = 1'b0;
     if ((mw_inst[6:0] == OPC_CSR) && (mw_inst[31:20] == CSR_TOHOST)) begin
-      case (mw_inst[14:12]) //funct3
+      case (mw_inst[14:12]) //funct3git
         FNC_RW: begin
           csr = mw_data1;
         end
