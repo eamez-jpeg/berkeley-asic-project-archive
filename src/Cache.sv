@@ -425,3 +425,5 @@ always_comb begin
 //ASSIGN STATEMENTs
  
 endmodule
+
+`default_nettype wire

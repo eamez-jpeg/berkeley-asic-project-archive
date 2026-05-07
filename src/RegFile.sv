@@ -44,3 +44,5 @@ module RegFile (
     end
 
 endmodule
+
+`default_nettype wire
