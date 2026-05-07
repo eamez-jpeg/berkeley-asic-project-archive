@@ -278,15 +278,14 @@ always_comb begin
     //Invalid read
     //Valid read
     if (hit && is_read) begin
-      next_state = READ_CACHE;
-    end
-    //Write
-    else if (is_write) begin
-      next_state = WRITE_CACHE;
-    end else begin
-      next_state = READ_MEM; 
-
-    end 
+    next_state = READ_CACHE;
+  end else if (hit && is_write) begin
+    next_state = WRITE_CACHE;
+  end else if (!hit && is_write) begin
+    next_state = WRITE_MEM_REQUEST; // skip cache 
+  end else begin
+    next_state = READ_MEM; // read miss still refills
+  end
     end 
       
   READ_CACHE: begin
@@ -304,7 +303,7 @@ always_comb begin
 
      // While returning current instruction, also accept next PC request.
      //Found this bug by looking at the waveforms and noticing that we were not latching the icache pc instruction every cycle. 
-     //!!! CHANGE
+
     if (cpu_req_fire) begin
       metadata_addr = cpu_req_addr[9:4];
       sram_addr = {cpu_req_addr[9:4], cpu_req_addr[3:2]};
@@ -356,41 +355,44 @@ always_comb begin
 
   WRITE_CACHE: begin
     //In a write through policy, we should write to cache then memory
-    if (is_write) begin
-      case(word_lane_reg) //Word lane decides which sram to use. 
-      2'b00: sram0_we = 1; 
-      2'b01: sram1_we = 1;
-      2'b10: sram2_we = 1;
-      2'b11: sram3_we = 1;
-      endcase
+    case (word_lane_reg) //Word lane decides which sram to use. 
+    2'b00: sram0_we = 1'b1;
+    2'b01: sram1_we = 1'b1;
+    2'b10: sram2_we = 1'b1;
+    2'b11: sram3_we = 1'b1;
+  endcase
 
+  sram_addr = {index_reg, req_addr_reg[3:2]}; //index register + 128 bit section. 
+  data_wmask = req_write_reg;
 
-      metadata_we = 1'b1;
-      metadata_wmask = 4'b1111;
-      metadata_addr = index_reg; //just in that address
-      metadata_din = {{11{1'b0}},{1'b1, tag_reg}};//0s, 1 valid, and add tags
-
-    sram_addr = {index_reg, req_addr_reg[3:2]}; //index register + 128 bit section. 
     //Broadcasting the data to all Sram, what is actually written is selected by the word_lane_reg. 
-    sram0_din = req_data_reg[31:0];
-    sram1_din = req_data_reg[31:0];
-    sram2_din = req_data_reg[31:0];
-    sram3_din = req_data_reg[31:0];
 
-    data_wmask = req_write_reg;
-    cpu_req_ready = 1'b1;
-    cpu_resp_valid = 1'b1;
-    
-    next_state = WRITE_MEM_REQUEST; 
-      end
+  sram0_din = req_data_reg; //req_data_reg is useful to ca
+  sram1_din = req_data_reg;
+  sram2_din = req_data_reg;
+  sram3_din = req_data_reg;
+
+  next_state = WRITE_MEM_REQUEST;
+  end
+
+  WRITE_MEM_REQUEST: begin
+        //After writing to cache, we need to tell memory where to write 
+        mem_req_addr = req_addr_reg[29:2] ; //28 bits 2Mx16B
+        mem_req_rw = 1'b1; //writing to memeory 
+        mem_req_valid = 1'b1;// We are ready to send to provide an address for memory
+
+        if (mem_req_ready) begin // The memory is ready to recieve an address. 
+          next_state = WRITE_MEM_DATA;
+        end else begin
+          next_state = WRITE_MEM_REQUEST;
+        end
   end
 
   WRITE_MEM_DATA: begin 
     //After the address can be sent to memory, we now need to send the actual data. 
     mem_req_data_valid = 1'b1; //Ready to send values to memory
-    mem_req_data_bits = {sram3_dout, sram2_dout, sram1_dout, sram0_dout};
-    mem_req_data_mask = {12'b0, req_write_reg} << {req_addr_reg[3:2], 2'b00}; //16-bit memory byte mask = bytes we want to write within one 32-bit word shifted into the 32-bit word lane we care about
-
+    mem_req_data_bits = {req_data_reg, req_data_reg, req_data_reg, req_data_reg};
+    mem_req_data_mask = {12'b0, req_write_reg} << {word_lane_reg, 2'b00};
     if (mem_req_data_ready) begin
       next_state = IDLE; //We are done
     end else begin
