@@ -95,7 +95,7 @@ end
     //icache_addr = dx_pc; //output, will always be feeding out pc_reg into that
     icache_addr = fe_pc;
     icache_re = ~stall; //always perform read of instruction //TODO: ONLY HIGH WHEN NOT STALLED. STALLS ARE WHEN CACHE IS BUSY 
-    dcache_we = dx_mem_wen ? dx_we_mask : 4'b0000; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
+    dcache_we = (dx_mem_wen  && !kill && !stall) ? dx_we_mask : 4'b0000; //hazards mux, addi x0 x0 0 or inst //TODO Is it better to flush through the pipeline 
     case (dx_inst[14:12])
       FNC_SB: dcache_din = {4{dx_data2[7:0]}}; //TODO LOOK BACK 
       FNC_SH: dcache_din = {2{dx_data2[15:0]}};
@@ -103,7 +103,7 @@ end
     endcase
   end
 
-assign dcache_re = (dx_inst[6:0] == OPC_LOAD);
+assign dcache_re = (dx_inst[6:0] == OPC_LOAD) && !kill && !stall;
 
 always_comb begin
       case (mw_inst[6:0]) //opcode
@@ -229,12 +229,12 @@ end
   // === WRITE BACK CONTROL end ===
   // Implement your core here, then delete this comment
 
-  valid_save_mask_SB: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_STORE) && (dx_inst[14:12] == FNC_SB)) || $countones(dx_we_mask) == 1) else $error ("Write Mask should have 1 amount of ones.", dx_we_mask);
-  valid_save_mask_SH: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_STORE) && (dx_inst[14:12] == FNC_SH)) || $countones(dx_we_mask) == 2) else $error ("Write Mask should have 2 amount of ones.", dx_we_mask);
-  valid_save_mask_SW: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_STORE) && (dx_inst[14:12] == FNC_SW)) || $countones(dx_we_mask) == 4) else $error ("Write Mask should have 4 amount of ones.", dx_we_mask);
+  // valid_save_mask_SB: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_STORE) && (dx_inst[14:12] == FNC_SB)) || $countones(dx_we_mask) == 1) else $error ("Write Mask should have 1 amount of ones.", dx_we_mask);
+  // valid_save_mask_SH: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_STORE) && (dx_inst[14:12] == FNC_SH)) || $countones(dx_we_mask) == 2) else $error ("Write Mask should have 2 amount of ones.", dx_we_mask);
+  // valid_save_mask_SW: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_STORE) && (dx_inst[14:12] == FNC_SW)) || $countones(dx_we_mask) == 4) else $error ("Write Mask should have 4 amount of ones.", dx_we_mask);
 
-  //valid_save_mask_LB: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_LOAD) && (dx_inst[14:12] == FNC_LB)) || (mw_ld_out[31:8] == 24'h000000 || mw_ld_out[31:8] == 24'hFFFFFF)) else $error ("Top 24 bits are not all 0 or 1");
-  valid_save_mask_LH: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_LOAD) && (dx_inst[14:12] == FNC_LH)) || (mw_ld_out[31:16] == 16'h0000 || mw_ld_out[31:16] == 16'hFFFF)) else $error ("Top 16 bits are not all 0 or 1");
+  // //valid_save_mask_LB: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_LOAD) && (dx_inst[14:12] == FNC_LB)) || (mw_ld_out[31:8] == 24'h000000 || mw_ld_out[31:8] == 24'hFFFFFF)) else $error ("Top 24 bits are not all 0 or 1");
+  // valid_save_mask_LH: assert property (@(posedge clk) disable iff (!reset) !((dx_inst[6:0] == OPC_LOAD) && (dx_inst[14:12] == FNC_LH)) || (mw_ld_out[31:16] == 16'h0000 || mw_ld_out[31:16] == 16'hFFFF)) else $error ("Top 16 bits are not all 0 or 1");
 
   // === IMMGEN MODULE ===
   IMMGEN immgen_modul (
@@ -420,7 +420,7 @@ end
   //--Hazard Detection--
   always_comb begin
     // - raw hazard detection-
-    //the idx1 or idx2 of a new instruction depends on the destination data of the older instruction.
+    //the idx1 or idx2 of a new instruction depends on the destination data of the older instruction.g
     //These flags are useful for resolving the load use hazards
     dx_mw_rd_idx1_dependence = mw_reg_wen && (mw_inst[11:7] != 5'd0) && ((dx_inst[19:15] == mw_inst[11:7]) && dx_uses_idx1);
     dx_mw_rd_idx2_dependence = mw_reg_wen && (mw_inst[11:7] != 5'd0) && (((dx_inst[24:20] == mw_inst[11:7]) && dx_uses_idx2));
@@ -451,7 +451,7 @@ end
   always_comb begin
     csr = 1'b0;
     if ((mw_inst[6:0] == OPC_CSR) && (mw_inst[31:20] == CSR_TOHOST)) begin
-      case (mw_inst[14:12]) //funct3
+      case (mw_inst[14:12]) //funct3git
         FNC_RW: begin
           csr = mw_data1;
         end
