@@ -1,0 +1,634 @@
+[33mcommit 6e2bdc97f053a7cb6a02aa6be86ab01d7147d674[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mcache_states[m[33m)[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Wed May 6 18:08:05 2026 -0700
+
+    Issues with writes. PC and instruction misalignment
+
+[33mcommit 673473abc458370ab194a33a84a89543155bbebf[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Wed May 6 00:21:01 2026 -0700
+
+    loads and arithmetic working. not saves
+
+[33mcommit 4c2cff2c5bb3ce300584d94405f68d706c8746ea[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Tue May 5 22:37:01 2026 -0700
+
+    debugging dc_pc and dx_inst mismatch
+
+[33mcommit 7d7c742a9dd3b97806d623b315d946ee59c20dac[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Tue May 5 16:14:01 2026 -0700
+
+    icache works
+
+[33mcommit 8c1db431217aa4497a638acb73d9d69a9cfb955f[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Tue May 5 15:41:42 2026 -0700
+
+    arithmetic ASM passing
+
+[33mcommit 4cebcc2e8cc070d699d56db880136c9e7e4ced9e[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Tue May 5 15:23:47 2026 -0700
+
+    A few suggestions from emma.
+
+[33mcommit 73af9ecfa33a982400b2ef4e06938e9f9eac495a[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Tue May 5 02:18:22 2026 -0700
+
+    Instructions not latching
+
+[33mcommit c9ef1791c415eb36890a19981befb5ec48f87ed2[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Mon May 4 23:02:32 2026 -0700
+
+    stall no longer in same cycle as icache_dout
+
+[33mcommit b60ac8a7688d2bde3f78f801fc7f3b0bbe94fd59[m
+Author: Emma Feth <eecs151-adj@eda-4.EECS.Berkeley.EDU>
+Date:   Mon May 4 11:35:23 2026 -0700
+
+    fixed load cache, included metadata commands + made it go to read cache not idle
+
+[33mcommit 56910820ecbb1a87e32cc251f2de83aaf0f91e88[m
+Merge: 7d4d0f8 43f5fdb
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Mon May 4 02:49:27 2026 -0700
+
+    Merge branch 'main' of github.com:EECS-151/asic-project-sp26-random-access-memories into cache_states
+
+[33mcommit 7d4d0f81d9277764a9008c2ba1fee0f676fe368c[m[33m ([m[1;31morigin/cache_states[m[33m)[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Mon May 4 02:46:29 2026 -0700
+
+    No more compiler errors
+
+[33mcommit 43f5fdba43f07c0038b993eef59dc721b7305d78[m
+Merge: c838526 54067e4
+Author: eamez-png <edgar.amezcua@berkeley.edu>
+Date:   Mon May 4 01:49:04 2026 -0700
+
+    Merge pull request #28 from EECS-151/cache_states
+    
+    adding logic wires. Fixing syntax. created read_cache state (forgot t…
+
+[33mcommit 54067e46cdbc379a0d7b2db8e3da3aae5f607faf[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Mon May 4 01:47:05 2026 -0700
+
+    adding logic wires. Fixing syntax. created read_cache state (forgot to do)
+
+[33mcommit c838526fe997afa041ca4abfce3cb2c3989c308d[m
+Merge: cd80182 137b34f
+Author: eamez-png <edgar.amezcua@berkeley.edu>
+Date:   Mon May 4 00:25:38 2026 -0700
+
+    Merge pull request #27 from EECS-151/cache_states
+    
+    Cache states
+
+[33mcommit 137b34fd240d084b849a0076c26010485d4d8c3d[m
+Merge: 29407e1 cd80182
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Mon May 4 00:23:06 2026 -0700
+
+    Cleaned a few lines
+
+[33mcommit 29407e1a35b55a48cae1fc3d0cae1c4abad42a37[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Sun May 3 21:27:37 2026 -0700
+
+    stash for pull
+
+[33mcommit cd801828ccf7564d039d2d665b06c53efe0d5c04[m
+Merge: ef210eb 8f870f9
+Author: Emma <efeth012@berkeley.edu>
+Date:   Sun May 3 21:17:47 2026 -0700
+
+    Merge pull request #26 from EECS-151/cache_write_val
+    
+    in the middle of write
+
+[33mcommit 8f870f9f292df4b7eb8a4ee7375c55ed85cb5c7b[m[33m ([m[1;31morigin/cache_write_val[m[33m)[m
+Author: Emma Feth <eecs151-adj@eda-4.EECS.Berkeley.EDU>
+Date:   Sun May 3 21:16:12 2026 -0700
+
+    in the middle of write
+
+[33mcommit ef210eb7ef3d5dd31b26e3a1ac095f15ca6a5ebe[m[33m ([m[1;32mmain[m[33m)[m
+Merge: 3e26f70 9c2a1e7
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Sun May 3 18:44:20 2026 -0700
+
+    will merge with emma
+
+[33mcommit 3e26f7020fa751f4e7ffac84371dba7ecbe6bc0c[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Sun May 3 18:39:32 2026 -0700
+
+    will merge with emma
+
+[33mcommit 9c2a1e7f152be0320f410bf50015e8db68a8442c[m
+Merge: e00e761 16a5699
+Author: Emma <efeth012@berkeley.edu>
+Date:   Sun May 3 18:37:24 2026 -0700
+
+    Merge pull request #25 from EECS-151/main_mem_to_cache
+    
+    believe read_mem is okay
+
+[33mcommit 16a5699ee1c365522dacc4430666303e6b4b9b1a[m
+Author: Emma Feth <eecs151-adj@eda-4.EECS.Berkeley.EDU>
+Date:   Sun May 3 18:34:51 2026 -0700
+
+    believe read_mem is okay
+
+[33mcommit e00e761aaea96696cb84df275523e2cd4715f478[m
+Merge: f253047 088b293
+Author: Emma <efeth012@berkeley.edu>
+Date:   Sun May 3 16:59:12 2026 -0700
+
+    Merge pull request #24 from EECS-151/main_read_mem
+    
+    Main read mem
+
+[33mcommit 088b293067adebcb7742f387127ff6c801c2c608[m
+Merge: 96eb4c3 f253047
+Author: Emma Feth <eecs151-adj@eda-4.EECS.Berkeley.EDU>
+Date:   Sun May 3 16:55:40 2026 -0700
+
+    read_mem, write to cache
+
+[33mcommit 96eb4c33c22f1e748e13243c0ef3119d0eec2f2d[m
+Merge: 35c88a4 45b210b
+Author: Emma Feth <eecs151-adj@eda-4.EECS.Berkeley.EDU>
+Date:   Sun May 3 16:54:06 2026 -0700
+
+    adding next values
+
+[33mcommit f253047a384aa83600d5403747cbe8f717b98907[m
+Merge: 45b210b 37d7c87
+Author: eamez-png <edgar.amezcua@berkeley.edu>
+Date:   Sun May 3 16:53:04 2026 -0700
+
+    Merge pull request #23 from EECS-151/cache_fsm
+    
+    added write enable demux
+
+[33mcommit 37d7c878fbaafe1f86febf3d163583287cfc881b[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Sun May 3 16:49:26 2026 -0700
+
+    added write enable demux
+
+[33mcommit 35c88a4ade293789595363a3c777ac5961a2030a[m
+Author: Emma Feth <eecs151-adj@eda-4.EECS.Berkeley.EDU>
+Date:   Sun May 3 13:14:29 2026 -0700
+
+    write to cache
+
+[33mcommit 45b210b791c45fe45e404a13118d5bd65e7a18a8[m
+Merge: 50d43b1 1fa321d
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Sun May 3 01:22:03 2026 -0700
+
+    Merge branch 'main' of github.com:EECS-151/asic-project-sp26-random-access-memories into cache_fsm
+
+[33mcommit 50d43b11f7446552748598626ab0493f9a7a33be[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Sun May 3 01:21:54 2026 -0700
+
+    FSM 3 Block sepration and added lookup state
+
+[33mcommit 1fa321d06ee6ae7fd8919a993ad0bf76f7bc6d18[m
+Merge: 2e5b3ef 8aab379
+Author: eamez-png <edgar.amezcua@berkeley.edu>
+Date:   Sat May 2 13:08:20 2026 -0700
+
+    Merge pull request #22 from EECS-151/cache_fsm
+    
+    FSM skeleton
+
+[33mcommit 8aab379eb2d4026efe2aff1a04f902754e2053fe[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Sat May 2 12:32:14 2026 -0700
+
+    FSM skeleton
+
+[33mcommit 2e5b3ef037ff411ca966e208fd164e0a18b22bce[m[33m ([m[1;31morigin/version4[m[33m, [m[1;32mversion4_edgar[m[33m)[m
+Merge: bd5ff1c 7d4ccfe
+Author: Emma <efeth012@berkeley.edu>
+Date:   Thu Apr 23 16:36:33 2026 -0700
+
+    Merge pull request #21 from EECS-151/version4_random_adds
+    
+    Everything is working, test cases passes, just need assertions
+
+[33mcommit 7d4ccfe9bb6f4d9387b561a33c6c77e3786452a8[m[33m ([m[1;31morigin/version4_random_adds[m[33m)[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Thu Apr 23 16:34:42 2026 -0700
+
+    comprehensive passed
+
+[33mcommit 2c09678a180fc1edf53333b89bd0b14a544bd310[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Wed Apr 22 18:49:32 2026 -0700
+
+    Passed, changed dcache_dout to assign statement
+
+[33mcommit d921a8125c9ce30b969096af76193f5be97c0303[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Wed Apr 22 18:44:52 2026 -0700
+
+    Passed, changed dcache_dout to assign statement
+
+[33mcommit d39f253a49b7285aa16b31775f49a9a02217858e[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Wed Apr 22 18:27:19 2026 -0700
+
+    it works???
+
+[33mcommit bd5ff1c44ac94af480a6bb0c49d4ed51bf88feb0[m
+Merge: 64e5732 87ad6eb
+Author: Emma <efeth012@berkeley.edu>
+Date:   Wed Apr 22 17:29:21 2026 -0700
+
+    Merge pull request #20 from EECS-151/version4_ld_sw
+    
+    Version4 ld sw
+
+[33mcommit 87ad6ebead26a1c76922029c453a7972655150c6[m[33m ([m[1;31morigin/version4_ld_sw[m[33m)[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Wed Apr 22 17:17:07 2026 -0700
+
+    bgeus workig + correct bit length
+
+[33mcommit bd05abd637f731fabbf4ca342235a04d21e8cc05[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Wed Apr 22 16:27:26 2026 -0700
+
+    UNSIGNED working!
+
+[33mcommit 68eece0cc3e8955585c55451901cb1655cf8e0f7[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Wed Apr 22 16:00:31 2026 -0700
+
+    fixed up lds + sws
+
+[33mcommit 64e5732ff6113168be55e17da269ccff4d748a3f[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Mon Apr 20 13:47:23 2026 -0700
+
+    bge working
+
+[33mcommit 29340cb80a3c4c1c2b4f18e82fbb966087fef61e[m
+Merge: bf0851f 8af7677
+Author: eamez-png <edgar.amezcua@berkeley.edu>
+Date:   Mon Apr 20 12:41:50 2026 -0700
+
+    Merge pull request #19 from EECS-151/version4_clean
+    
+    fixed mw/wb wires
+
+[33mcommit 8af76779b098694fd4b43fd55eebaf6235a74dd5[m[33m ([m[1;31morigin/version4_clean[m[33m, [m[1;32mversion4_clean[m[33m)[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Mon Apr 20 12:40:12 2026 -0700
+
+    fixed mw/wb wires
+
+[33mcommit bf0851f55e5c94b49d5e3958895c4161706207e5[m
+Merge: 3dce7fa 566aa52
+Author: eamez-png <edgar.amezcua@berkeley.edu>
+Date:   Mon Apr 20 12:28:11 2026 -0700
+
+    Merge pull request #18 from EECS-151/version4_fe_mem
+    
+    removed dx_inst register
+
+[33mcommit 566aa526694dbe7c2575f2c704ac3dcd33f04dd6[m[33m ([m[1;31morigin/version4_fe_mem[m[33m, [m[1;32mversion4_fe_mem[m[33m)[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Mon Apr 20 12:23:18 2026 -0700
+
+    removed dx_inst register
+
+[33mcommit 3dce7fa37cdae33ac46e4787c95cf31619c9058d[m[33m ([m[1;32mbyteOffset[m[33m)[m
+Author: Emma Feth <eecs151-adj@eda-4.EECS.Berkeley.EDU>
+Date:   Wed Apr 15 19:00:27 2026 -0700
+
+    cleaned so no error warnings, combined pc reg + dx pipeline registers, failing all tests
+
+[33mcommit 57b5b443b218e12253192fd20c72b290c58e3e8e[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Wed Apr 15 18:27:08 2026 -0700
+
+    took a look at PC, will push now
+
+[33mcommit 5ab38f6098da0beecef8d1d7469597d186367bab[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Wed Apr 15 17:25:20 2026 -0700
+
+    change the stages
+
+[33mcommit 863399aa680dc4c9b072c0d5d5e0c1d97c9b1bb1[m
+Merge: 72d4ea7 8000997
+Author: Emma <efeth012@berkeley.edu>
+Date:   Wed Apr 15 00:01:02 2026 -0700
+
+    Merge pull request #13 from EECS-151/stage_change
+    
+    changed ex_ & fd_ to de_
+
+[33mcommit 80009979942ecff0845bc5d987b01323a03adf68[m[33m ([m[1;31morigin/stage_change[m[33m)[m
+Author: Emma Feth <eecs151-adj@eda-4.EECS.Berkeley.EDU>
+Date:   Tue Apr 14 23:58:36 2026 -0700
+
+    changed ex_ & fd_ to de_
+
+[33mcommit 72d4ea7e4aac99385b586bf9667fbb66a09fa6f5[m[33m ([m[1;32mrefactor[m[33m)[m
+Merge: 45b8c6b cdb3847
+Author: Emma <efeth012@berkeley.edu>
+Date:   Thu Apr 9 18:45:25 2026 -0700
+
+    Merge pull request #12 from EECS-151/jal_error
+    
+    Jal error
+
+[33mcommit cdb38474ac76f7ae8ae33be82009656db55af9f4[m
+Merge: 1d618a3 45b8c6b
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Thu Apr 9 18:42:50 2026 -0700
+
+    Merge branch 'main' of github.com:EECS-151/asic-project-sp26-random-access-memories into jal_error
+
+[33mcommit 1d618a32585771b69aea02f6b77c82747652b469[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Thu Apr 9 18:42:39 2026 -0700
+
+    help from ta, passes normal stuff
+
+[33mcommit 45b8c6b6e7022cd134bb223c5650c2f4d24ce4bf[m
+Merge: 17ee241 736ea13
+Author: Emma <efeth012@berkeley.edu>
+Date:   Thu Apr 9 17:05:41 2026 -0700
+
+    Merge pull request #11 from EECS-151/jal_error
+    
+    fixed pc, no bandage
+
+[33mcommit 736ea13fbf545955ac62d0eadb852fa30f07aafc[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Thu Apr 9 17:03:55 2026 -0700
+
+    fixed pc, no bandage
+
+[33mcommit 17ee24103594696ab2cedf7054ea71733351e3ea[m[33m ([m[1;32msyntax[m[33m)[m
+Merge: 85c7c89 60e7aeb
+Author: Emma <efeth012@berkeley.edu>
+Date:   Thu Apr 9 12:13:07 2026 -0700
+
+    Merge pull request #10 from EECS-151/error_hunt
+    
+    Fixed logic, ready to move to branch logic
+
+[33mcommit 60e7aeb1888de10b779abe8d6d2d4fdb5c29de68[m[33m ([m[1;31morigin/error_hunt[m[33m)[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Thu Apr 9 12:05:23 2026 -0700
+
+    passing everything besides branches, saves, and loads
+
+[33mcommit 814ecdd319761ac3a930cdceb8a6b356586e66b1[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Thu Apr 9 03:32:34 2026 -0700
+
+    bad bandages
+
+[33mcommit 85c7c8907b5fa413e7893738d3e8ff71dfb859ad[m
+Merge: 9b32205 7f5fd59
+Author: eamez-png <edgar.amezcua@berkeley.edu>
+Date:   Wed Apr 8 19:46:57 2026 -0700
+
+    Merge pull request #9 from EECS-151/syntax
+    
+    Syntax - going through errors
+
+[33mcommit 7f5fd59d2cdcb33bb834df899c611de61ff992dd[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Wed Apr 8 19:43:11 2026 -0700
+
+    Still working on running sims
+
+[33mcommit 1262778323c30d8d7f06e896e0e8ab9fae30a76d[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Wed Apr 8 18:49:54 2026 -0700
+
+    Trying to run benchmarks
+
+[33mcommit 9b3220562721f1c49df56835322a52aab9eee0b8[m
+Merge: 5d555fd f4de2ef
+Author: eamez-png <edgar.amezcua@berkeley.edu>
+Date:   Wed Apr 8 18:28:40 2026 -0700
+
+    Merge pull request #6 from EECS-151/syntax
+    
+    Syntax errors. Also changed some CSR logic
+
+[33mcommit f4de2ef88dd608705cfd4e047de691d88f1db7d9[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Wed Apr 8 18:26:55 2026 -0700
+
+    Syntax errors. Also changed some CSR logic
+
+[33mcommit 5d555fdb40d670fb70b70a838a46d1adbb393399[m
+Merge: d50c9d1 ef605d0
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Wed Apr 8 17:18:26 2026 -0700
+
+    Syntax merge
+
+[33mcommit d50c9d1b73fac6a92a0c1e16db31a6d068121120[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Wed Apr 8 17:16:52 2026 -0700
+
+    Syntax
+
+[33mcommit ef605d0019940b0b834d4ba17bea17e3165bbed5[m[33m ([m[1;31morigin/syntax_errors[m[33m)[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Wed Apr 8 17:06:39 2026 -0700
+
+    removed hazard_flag
+
+[33mcommit d01cd853bd90b3f9c4c5aece94e93c37d020022a[m
+Merge: 702c295 8d5172c
+Author: eamez-png <edgar.amezcua@berkeley.edu>
+Date:   Wed Apr 8 16:51:21 2026 -0700
+
+    Merge pull request #5 from EECS-151/hazards
+    
+    Added CSR logic
+
+[33mcommit 8d5172c48f551470b33fd05f9865bc57e882b59b[m[33m ([m[1;31morigin/hazards[m[33m, [m[1;32mhazards[m[33m)[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Wed Apr 8 16:47:35 2026 -0700
+
+    Added CSR logic
+
+[33mcommit 702c295b5a7fee2cefce2b982c3416eaef3b7593[m
+Merge: 8fcc8cd eeaa21c
+Author: eamez-png <edgar.amezcua@berkeley.edu>
+Date:   Mon Apr 6 13:18:51 2026 -0700
+
+    Merge pull request #4 from EECS-151/hazards
+    
+    Hazards
+
+[33mcommit eeaa21c029dfdcbf62bf0f37a0aff65d45ea3dd4[m
+Merge: 4bdff42 8fcc8cd
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Mon Apr 6 13:14:33 2026 -0700
+
+    Merge branch 'main' of github.com:EECS-151/asic-project-sp26-random-access-memories into hazards
+
+[33mcommit 4bdff4297ad69254273ee91c5275fceaa5c93f0a[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Mon Apr 6 13:14:23 2026 -0700
+
+    Finished forwarding i think. Will merge now
+
+[33mcommit 8fcc8cdcdd12b86f4a86dd87f9a5f9758424a80c[m
+Merge: b6fa8ab f660ec3
+Author: Emma <efeth012@berkeley.edu>
+Date:   Mon Apr 6 13:06:59 2026 -0700
+
+    Merge pull request #3 from EECS-151/mw_control
+    
+    added a_sel, b_sel to alu decoder, fixed up wb logic
+
+[33mcommit f660ec34fdbaac68c96901b5efcf1c3359448295[m[33m ([m[1;31morigin/mw_control[m[33m)[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Mon Apr 6 13:03:41 2026 -0700
+
+    added a_sel, b_sel to alu decoder, fixed up wb logic
+
+[33mcommit b6fa8ab4d280b607c176c65e7dd4b06dd37569fa[m
+Merge: 36fe8d0 0d44455
+Author: eamez-png <edgar.amezcua@berkeley.edu>
+Date:   Mon Apr 6 11:28:41 2026 -0700
+
+    Merge pull request #2 from EECS-151/register_branch
+    
+    Register branch
+
+[33mcommit 0d44455fca98ae1684873931b9ff35f716705b76[m[33m ([m[1;31morigin/register_branch[m[33m)[m
+Merge: c8b708c 36fe8d0
+Author: eamez-png <edgar.amezcua@berkeley.edu>
+Date:   Mon Apr 6 11:28:28 2026 -0700
+
+    Merge branch 'main' into register_branch
+
+[33mcommit c8b708c89709cb14e8869e9352072547374b16c2[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Mon Apr 6 11:21:21 2026 -0700
+
+    Adding forwarding logic. Not completed for load use hazards
+
+[33mcommit 36fe8d0659042ad08ff089a93a861631db948695[m
+Merge: 5e73e19 5a0e678
+Author: Emma <efeth012@berkeley.edu>
+Date:   Mon Apr 6 11:19:44 2026 -0700
+
+    Merge pull request #1 from EECS-151/crossover
+    
+    WB Control Logic IN Progress, didnt work on any other control
+
+[33mcommit 5a0e678aa1e53555972383b44a1eba89b5eb5958[m[33m ([m[1;31morigin/crossover[m[33m)[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Mon Apr 6 11:17:12 2026 -0700
+
+    WB control logic, in progress
+
+[33mcommit 49f897ec80e82952d4e77d07abdbffc24b24672c[m
+Author: Class Account <eecs151-aga@eda-1.EECS.Berkeley.EDU>
+Date:   Sun Apr 5 02:43:42 2026 -0700
+
+    Added pipeline registers and started work on raw dependency flags
+
+[33mcommit 5e73e192b301e50e3152737c204277b7d5d668ef[m[33m ([m[1;32mrecovery-branch[m[33m)[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Sun Apr 5 00:58:42 2026 -0700
+
+    implemented wires, alu, registerfile, immgen, and  mem logic
+
+[33mcommit 3abd2285cdb7ee3053065f2947b6809747b8a5c7[m[33m ([m[1;31morigin/version1.5[m[33m)[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Sat Apr 4 23:01:47 2026 -0700
+
+    Clean file w/ IMMGEN & RegFile, no Riscv151
+
+[33mcommit 0eb48432edd5495c06d7b8821a7768f1e5b4e9de[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Thu Mar 19 18:07:30 2026 -0700
+
+    immgen + regfile working through
+
+[33mcommit 08a2b4ca246da3d8659908c6503343aa963b2a86[m
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Wed Mar 11 18:24:41 2026 -0700
+
+    Worked on ALUdec / ALU, has errors
+
+[33mcommit 10e06bf1d2023ba0ea397fac094d099a29bc9aad[m
+Merge: f08591a d2dbb31
+Author: Emma Feth <eecs151-adj@eda-3.EECS.Berkeley.EDU>
+Date:   Mon Mar 9 13:07:06 2026 -0700
+
+    Merge branch 'main' of github.com:EECS-151/asic-project-sp26-random-access-memories
+
+[33mcommit f08591ad68132027a601c74420ace0508c315aef[m
+Author: github-classroom[bot] <66690702+github-classroom[bot]@users.noreply.github.com>
+Date:   Mon Mar 9 18:54:37 2026 +0000
+
+    add deadline
+
+[33mcommit d2dbb31c648b6151c0b9a740a3c7f50e30299191[m
+Author: github-classroom[bot] <66690702+github-classroom[bot]@users.noreply.github.com>
+Date:   Mon Mar 9 18:54:37 2026 +0000
+
+    add deadline
+
+[33mcommit eb1399a2ca3213aec85f4329bc4bec9ec957eea3[m
+Author: github-classroom[bot] <66690702+github-classroom[bot]@users.noreply.github.com>
+Date:   Fri Mar 6 21:38:15 2026 +0000
+
+    Initial commit
+
+[33mcommit c34218f637ad6e2cace554fae1aa40cee9b00212[m
+Author: Kelly Tou <kellytou@berkeley.edu>
+Date:   Fri Mar 6 11:33:12 2026 -0800
+
+    remove no cache mem for syn and par
+
+[33mcommit faa76718305b90e12c51e6fad78e88dc6b710169[m
+Author: Kelly Tou <kellytou@berkeley.edu>
+Date:   Fri Mar 6 11:32:01 2026 -0800
+
+    enable no cache mem
+
+[33mcommit 806207eeb55461b6fc1d14f344ab8cabd22cdba1[m
+Author: Kelly Tou <kellytou@berkeley.edu>
+Date:   Thu Mar 5 21:30:39 2026 -0800
+
+    fix test gen
+
+[33mcommit 9a00d0309ae54747f399b452cc0f7f51dff2b29c[m
+Author: Kelly Tou <kellytou@berkeley.edu>
+Date:   Thu Mar 5 21:25:29 2026 -0800
+
+    update syn.yml
+
+[33mcommit 168c02b7b115e66884115b5cf4f73b2676379ec1[m
+Author: Kelly Tou <kellytou@berkeley.edu>
+Date:   Thu Mar 5 21:19:35 2026 -0800
+
+    initial commit

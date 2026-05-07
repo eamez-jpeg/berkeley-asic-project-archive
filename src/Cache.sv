@@ -364,6 +364,12 @@ always_comb begin
       2'b11: sram3_we = 1;
       endcase
 
+
+      metadata_we = 1'b1;
+      metadata_wmask = 4'b1111;
+      metadata_addr = index_reg; //just in that address
+      metadata_din = {{11{1'b0}},{1'b1, tag_reg}};//0s, 1 valid, and add tags
+
     sram_addr = {index_reg, req_addr_reg[3:2]}; //index register + 128 bit section. 
     //Broadcasting the data to all Sram, what is actually written is selected by the word_lane_reg. 
     sram0_din = req_data_reg[31:0];
