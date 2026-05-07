@@ -293,31 +293,43 @@ always_comb begin
     //VALID READ
     //return instruction for old req_addr_reg
   //simultaneously accept next icache_addr CHANGE
+    // cpu_resp_valid = 1'b1;
+    // cpu_req_ready = 1'b1; //Release core stall when data is valid 
+    // case(word_lane_reg) //Word lane decides which sram to use. 
+    // 2'b00: cpu_resp_data = sram0_dout;
+    // 2'b01: cpu_resp_data = sram1_dout;
+    // 2'b10: cpu_resp_data = sram2_dout;
+    // 2'b11: cpu_resp_data = sram3_dout;
+    // endcase
+
+    //  // While returning current instruction, also accept next PC request.
+    //  //Found this bug by looking at the waveforms and noticing that we were not latching the icache pc instruction every cycle. 
+    //  //!!! CHANGE
+    // if (cpu_req_fire) begin
+    //   metadata_addr = cpu_req_addr[9:4];
+    //   sram_addr = {cpu_req_addr[9:4], cpu_req_addr[3:2]};
+    //   next_state = LOOKUP;
+    // end else begin
+    //   next_state = IDLE;
+    // end
     cpu_resp_valid = 1'b1;
-    cpu_req_ready = 1'b1; //Release core stall when data is valid 
-    case(word_lane_reg) //Word lane decides which sram to use. 
+  cpu_req_ready  = 1'b1;
+
+  case (word_lane_reg)
     2'b00: cpu_resp_data = sram0_dout;
     2'b01: cpu_resp_data = sram1_dout;
     2'b10: cpu_resp_data = sram2_dout;
     2'b11: cpu_resp_data = sram3_dout;
-    endcase
+    default: cpu_resp_data = '0;
+  endcase
 
-     // While returning current instruction, also accept next PC request.
-     //Found this bug by looking at the waveforms and noticing that we were not latching the icache pc instruction every cycle. 
-     //!!! CHANGE
-    if (cpu_req_fire) begin
-      metadata_addr = cpu_req_addr[9:4];
-      sram_addr = {cpu_req_addr[9:4], cpu_req_addr[3:2]};
-      next_state = LOOKUP;
-    end else begin
-      next_state = IDLE;
-    end
+  next_state = IDLE;
   end
 
   READ_MEM: begin
     mem_req_valid = 1'b1; //Requesting values from memory
     mem_req_rw = 1'b0; //Reading the values only 
-    mem_req_addr = {tag_reg, index_reg, 2'b00};//current tag_reg, index_reg, + which word lane we are in
+    mem_req_addr = {tag_reg, index_reg, 2'b00}; //current tag_reg, index_reg, + which word lane we are in
     if (mem_req_fire) begin // cont. only if ready 
       next_state = LOAD_CACHE;
     end else begin //stay if not ready 

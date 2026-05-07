@@ -2,11 +2,11 @@ Magic 271485
 Revision Verdi_T-2022.06-SP2
 
 ; Window Layout <x> <y> <width> <height> <signalwidth> <valuewidth>
-viewPort 0 25 2560 245 235 80
+viewPort 0 25 2560 822 158 31
 
 ; File list:
 ; openDirFile [-d delimiter] [-s time_offset] [-rf auto_bus_rule_file] path_name file_name
-openDirFile -d / "" "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb"
+openDirFile -d / "" "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/lw.fsdb"
 
 ; file time scale:
 ; fileTimeScale ### s|ms|us|ns|ps
@@ -16,7 +16,7 @@ signalSpacing 5
 
 ; windowTimeUnit is used for zoom, cursor & marker
 ; waveform viewport range
-zoom 100.000000 1144430.000000
+zoom 100.000000 152610.000000
 cursor 100.000000
 marker 100.000000
 
@@ -46,8 +46,8 @@ curSTATUS ByChange
 
 
 addGroup "G1"
-activeDirFile "" "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/addi.fsdb"
-addSignal -h 15 /rocketTestHarness/dut/clk
+activeDirFile "" "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/lw.fsdb"
+addSignal -h 15 /rocketTestHarness/clk
 addGroup "G2"
 
 ; getSignalForm Scope Hierarchy Status

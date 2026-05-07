@@ -25,14 +25,15 @@ fdb_proj =
 fdb_campaign = 
 fdb_tool = 
 [hb]
-postSimFile = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/asm_output/lw.fsdb
-syncTime = 970000
-viewport = 0 27 2560 1359 0 0 1176 2558
+viewport = 0 27 2560 1359 0 0 412 2558
+activeNode = "rocketTestHarness"
+activeScope = "rocketTestHarness"
+activeFile = "/home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/riscv_test_harness.sv"
 interactiveMode = False
 viewType = Source
 simulatorMode = False
-sourceBeginLine = 0
-baMode = True
+sourceBeginLine = 6
+baMode = False
 srcLineNum = True
 AutoWrap = True
 IdentifyFalseLogic = False
@@ -46,12 +47,21 @@ safetyAwareAnnot = True
 amsAnnot = True
 DnDtraceCrossHierOnly = True
 leadingZero = False
-signalPane = True
+signalPane = False
 SourceVerticalScrollLines = 5
+Scope1 = "rocketTestHarness"
+multipleSelection = 1 6 2 0 0
 sdfCheckUndef = FALSE
 simFlow = FALSE
+[hb.design]
+importCmd = "-dbdir" "build/sim-rundir/simv.daidir" 
+invokeDir = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories
+[hb.sourceTab.1]
+scope = rocketTestHarness
+File = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/src/riscv_test_harness.sv
+Line = 7
 [wave.0]
-viewPort = 0 25 2560 1202 158 31
+viewPort = 0 25 2560 438 158 31
 primaryWindow = TRUE
 Empty = /home/tmp/eecs151-aga/asic-project-sp26-random-access-memories/verdiLog/novas_autosave.ses.wave.0
 displayGrid = FALSE
