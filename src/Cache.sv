@@ -378,8 +378,8 @@ always_comb begin
     sram3_din = req_data_reg[31:0];
 
     data_wmask = req_write_reg;
-    cpu_req_ready = 1'b1;
-    cpu_resp_valid = 1'b1;
+    cpu_req_ready = 1'b0;
+    cpu_resp_valid = 1'b0;
     
     next_state = WRITE_MEM_REQUEST; 
       end
