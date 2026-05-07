@@ -335,19 +335,19 @@ always_comb begin
       data_wmask = 4'b1111; // Write everything :) 
       sram_addr = {index_reg, stall_counter}; //index register + word lane offset
       sram0_din = mem_resp_data[31:0];
-      sram1_din = mem_resp_data[63:32];
-      sram2_din = mem_resp_data[95:64];
-      sram3_din = mem_resp_data[127:96];
-      if (stall_counter < 2'd3) begin //cont. 4 times
-        next_stall_counter =  stall_counter + 1'd1; //increment
+      sram1_din = mem_resp_data[63:32]; 
+      sram2_din = mem_resp_data[95:64]; 
+      sram3_din = mem_resp_data[127:96]; 
+      if (stall_counter < 2'd3) begin //cont. 4 times 
+        next_stall_counter =  stall_counter + 1'd1; //increment 
         next_state = LOAD_CACHE; //continue to read memory in order to work on it. 
       end else begin
-        next_stall_counter = '0;
-        metadata_we = 1'b1;
-        metadata_wmask = 4'b1111;
-        metadata_addr = index_reg; //just in that address
-        metadata_din = {{11{1'b0}},{1'b1, tag_reg}};//0s, 1 valid, and add tags
-        next_state = LOOKUP;
+        next_stall_counter = '0; 
+        metadata_we = 1'b1; 
+        metadata_wmask = 4'b1111; 
+        metadata_addr = index_reg; //just in that address 
+        metadata_din = {{11{1'b0}},{1'b1, tag_reg}};//0s, 1 valid, and add tags 
+        next_state = LOOKUP; 
     end 
     end else begin
       next_state = LOAD_CACHE;
@@ -384,20 +384,6 @@ always_comb begin
     next_state = WRITE_MEM_REQUEST; 
       end
   end
-
-WRITE_MEM_REQUEST: begin
-        //After writing to cache, we need to tell memory where to write 
-        mem_req_addr = req_addr_reg[29:2] ; //28 bits 2Mx16B
-        mem_req_rw = 1'b1; //writing to memeory 
-        mem_req_valid = 1'b1;// We are ready to send to provide an address for memory
-
-        if (mem_req_ready) begin // The memory is ready to recieve an address. 
-          next_state = WRITE_MEM_DATA;
-        end else begin
-          next_state = WRITE_MEM_REQUEST;
-        end
-          
-      end
 
   WRITE_MEM_DATA: begin 
     //After the address can be sent to memory, we now need to send the actual data. 
